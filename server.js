@@ -42,6 +42,19 @@ const REDIRECT_MAP = {
   "/sitemapxml": "/sitemap.xml",
   "/llmstxt": "/llms.txt",
 
+  // Aktionsseite: Black Week (bis 30.11.2026) → Weihnachts-Deal
+  "/black-week": "/weihnachts-deal",
+  "/blackweek": "/weihnachts-deal",
+  "/black-deal": "/weihnachts-deal",
+  "/black-friday": "/weihnachts-deal",
+  "/en/black-week": "/en/christmas-deal",
+  "/en/blackweek": "/en/christmas-deal",
+  "/en/black-deal": "/en/christmas-deal",
+  "/en/black-friday": "/en/christmas-deal",
+  "/xmas": "/weihnachts-deal",
+  "/weihnachten-deal": "/weihnachts-deal",
+  "/en/xmas": "/en/christmas-deal",
+
   // Core Trust & Author routes
   "/kontakt-fur-personalisierte-songs": "/support",
   "/partner-fuer-songprojekt": "/#kontakt",
@@ -123,8 +136,12 @@ app.use((req, res, next) => {
 
   // Check 301 map
   if (REDIRECT_MAP[reqPath]) {
-    console.log(`[301 Redirect] ${reqPath} -> ${REDIRECT_MAP[reqPath]}`);
-    return res.redirect(301, REDIRECT_MAP[reqPath]);
+    const target = REDIRECT_MAP[reqPath];
+    // Query (z. B. utm-Parameter aus Anzeigen) mitnehmen, außer das Ziel ist ein Sprungziel (#)
+    const query = req.originalUrl.slice(req.originalUrl.indexOf(reqPath) + reqPath.length);
+    const location = !target.includes("#") && query.startsWith("?") ? target + query : target;
+    console.log(`[301 Redirect] ${reqPath} -> ${location}`);
+    return res.redirect(301, location);
   }
 
   // Trailing slash normalization (e.g. /faq/ -> /faq)

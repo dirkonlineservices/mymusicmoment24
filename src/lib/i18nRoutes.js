@@ -9,7 +9,7 @@ export const LANGS = ["de", "en"];
 // Feste Seiten: deutscher Pfad → englischer Pfad
 export const STATIC_PATHS = {
   "/": "/en",
-  "/black-week": "/en/black-week",
+  "/weihnachts-deal": "/en/christmas-deal",
   "/support": "/en/support",
   "/b2b": "/en/b2b",
   "/streaming": "/en/streaming",
@@ -40,9 +40,12 @@ export const BLOG_SLUGS = {
 };
 
 const DE_ALIASES = {
-  "/blackweek": "/black-week",
-  "/black-deal": "/black-week",
-  "/black-friday": "/black-week",
+  "/black-week": "/weihnachts-deal",
+  "/blackweek": "/weihnachts-deal",
+  "/black-deal": "/weihnachts-deal",
+  "/black-friday": "/weihnachts-deal",
+  "/weihnachten-deal": "/weihnachts-deal",
+  "/xmas": "/weihnachts-deal",
   "/kontakt": "/support",
   "/kooperation": "/b2b",
   "/b2b-dienstleistungen": "/b2b",
@@ -57,9 +60,11 @@ const DE_ALIASES = {
 const EN_TO_DE = Object.fromEntries([
   ...Object.entries(STATIC_PATHS).map(([de, en]) => [en, de]),
   ...Object.entries(BLOG_SLUGS).map(([de, en]) => [`/en/${en}`, `/${de}`]),
-  ["/en/blackweek", "/black-week"],
-  ["/en/black-deal", "/black-week"],
-  ["/en/black-friday", "/black-week"],
+  ["/en/black-week", "/weihnachts-deal"],
+  ["/en/blackweek", "/weihnachts-deal"],
+  ["/en/black-deal", "/weihnachts-deal"],
+  ["/en/black-friday", "/weihnachts-deal"],
+  ["/en/xmas", "/weihnachts-deal"],
 ]);
 
 function clean(path = "/") {

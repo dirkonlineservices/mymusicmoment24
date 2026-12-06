@@ -40,18 +40,15 @@ const AUTHOR = {
   canonicalPath: "/autor-dirk-schmetzer",
 };
 
-const BLACK_WEEK = {
-  title: "Black Deal Monat: 25 % auf deinen persönlichen Song (14,99 €) | MyMusicMoment24",
-  description: "Black Deal Monat bei MyMusicMoment24: 25 % Rabatt mit Code BLACK25! Dein persönlicher Song mit euren Namen & eurer Geschichte für 14,99 € statt 19,99 €.",
-  canonicalPath: "/black-week",
+const XMAS_DEAL = {
+  title: "Weihnachts-Deal: persönlicher Song als Geschenk | MyMusicMoment24",
+  description: "Ein persönlicher Song mit euren Namen & eurer Geschichte als Weihnachtsgeschenk. Bis 20.12. mit Code XMAS25 25 % sparen: 14,99 € statt 19,99 €.",
+  canonicalPath: "/weihnachts-deal",
 };
 
 export const STATIC_PAGE_META = {
   "/": HOME,
-  "/black-week": BLACK_WEEK,
-  "/blackweek": BLACK_WEEK,
-  "/black-deal": BLACK_WEEK,
-  "/black-friday": BLACK_WEEK,
+  "/weihnachts-deal": XMAS_DEAL,
   "/support": SUPPORT,
   "/kontakt": SUPPORT,
   "/b2b": B2B,
@@ -103,18 +100,15 @@ const EN = {
     title: "About Me: Dirk Schmetzer | MyMusicMoment24",
     description: "I run MyMusicMoment24 on my own, with no company, group or investors behind it. Since 2024 I have been making personal songs, with direct contact to me.",
   },
-  blackWeek: {
-    title: "Black Deal Month: 25% OFF Your Personalized Song (€14.99) | MyMusicMoment24",
-    description: "Black Deal Month at MyMusicMoment24: Save 25% with code BLACK25! Your custom song with your names & story for €14.99 instead of €19.99.",
+  christmasDeal: {
+    title: "Christmas Deal: A Personalized Song as a Gift | MyMusicMoment24",
+    description: "A personal song with your names & story as a Christmas gift. Save 25% with code XMAS25 until Dec 20: €14.99 instead of €19.99.",
   },
 };
 
 export const STATIC_PAGE_META_EN = {
   "/": EN.home,
-  "/black-week": EN.blackWeek,
-  "/blackweek": EN.blackWeek,
-  "/black-deal": EN.blackWeek,
-  "/black-friday": EN.blackWeek,
+  "/weihnachts-deal": EN.christmasDeal,
   "/support": EN.support,
   "/kontakt": EN.support,
   "/b2b": EN.b2b,

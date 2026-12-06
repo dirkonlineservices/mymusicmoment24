@@ -6,7 +6,7 @@ const LegalPage = lazy(() => import("./views/LegalPage"));
 const StreamingReleasePage = lazy(() => import("./views/StreamingReleasePage"));
 const SupportPage = lazy(() => import("./views/SupportPage"));
 const B2BPage = lazy(() => import("./views/B2BPage"));
-const BlackWeekPage = lazy(() => import("./views/BlackWeekPage"));
+const ChristmasDealPage = lazy(() => import("./views/ChristmasDealPage"));
 const PayPalCheckout = lazy(() => import("./components/PayPalCheckout"));
 import ConsentBanner from "./components/ConsentBanner";
 import { trackPurchase } from "./lib/gtmPreview";
@@ -52,13 +52,15 @@ function routeFromLocation() {
 
 function matchRoute(path, hash) {
   if (
+    path === "/weihnachts-deal" ||
     path === "/black-week" ||
     path === "/blackweek" ||
     path === "/black-deal" ||
     path === "/black-friday" ||
-    hash === "#/black-week"
+    hash === "#/black-week" ||
+    hash === "#/weihnachts-deal"
   ) {
-    return ({ view: "blackweek", slug: null });
+    return ({ view: "christmasdeal", slug: null });
   } else if (
     path === "/streaming" || 
     path === "/spotify-release" || 
@@ -289,8 +291,8 @@ function AppMain() {
         />
       )}
 
-      {currentRoute.view === "blackweek" && (
-        <BlackWeekPage
+      {currentRoute.view === "christmasdeal" && (
+        <ChristmasDealPage
           onBackToHome={() => navigateToHome()}
           onOpenCheckout={handleOpenCheckout}
         />
