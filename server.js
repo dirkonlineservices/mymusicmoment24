@@ -755,9 +755,9 @@ app.post("/api/b2b-inquiry", async (req, res) => {
 // Trauerbegleitung (/trauerbegleitung): pay first (Stripe or bank transfer), then we call back.
 // Our phone number is deliberately not shown on that page. PayPal follows with a separate business account.
 const TRAUER_PACKAGES = {
-  "10": { label: "rund 10 Minuten", price: 49 },
-  "15": { label: "rund 15 Minuten", price: 59 },
-  "20": { label: "rund 20 Minuten", price: 69 },
+  "10": { label: "ca. 10 Minuten", price: 49 },
+  "15": { label: "ca. 15 Minuten", price: 59 },
+  "20": { label: "ca. 20 Minuten", price: 69 },
 };
 const TRAUER_BANK = {
   holder: process.env.BANK_HOLDER || "Dirk Schmetzer",
