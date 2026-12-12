@@ -752,6 +752,108 @@ app.post("/api/b2b-inquiry", async (req, res) => {
   }
 });
 
+// Rückrufanfrage Trauerbegleitung (Entwurfsseite /trauerbegleitung).
+// Wir rufen zurück; die Telefonnummer von MyMusicMoment24 wird dort bewusst nicht genannt.
+const TRAUER_PACKAGES = { "10": "10 Minuten (49 €)", "15": "15 Minuten (59 €)", "20": "20 Minuten (69 €)", offen: "Noch unsicher" };
+
+app.post("/api/trauer-rueckruf", async (req, res) => {
+  try {
+    const body = req.body || {};
+    // Honeypot: echte Besucher sehen dieses Feld nicht
+    if (body.website) return res.json({ success: true });
+
+    const clip = (v, max) => String(v ?? "").trim().slice(0, max);
+    const name = clip(body.name, 120);
+    const phone = clip(body.phone, 40);
+    const email = clip(body.email, 160);
+    const callTime = clip(body.callTime, 200);
+    const funeralDate = clip(body.funeralDate, 60);
+    const message = clip(body.message, 3000);
+    const pkg = TRAUER_PACKAGES[body.package] || TRAUER_PACKAGES.offen;
+
+    if (!name || !phone || body.consent !== true) {
+      return res.status(400).json({ success: false, error: "Bitte Name, Telefonnummer und Einwilligung angeben." });
+    }
+    if (!/^[+\d][\d\s()/-]{5,}$/.test(phone)) {
+      return res.status(400).json({ success: false, error: "Bitte eine gültige Telefonnummer angeben." });
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, error: "Bitte eine gültige E-Mail-Adresse angeben." });
+    }
+
+    const request = {
+      id: `trauer-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      name, phone, email, callTime, funeralDate, package: pkg, message,
+    };
+    console.log(`\n🕯️ [NEUE RÜCKRUFANFRAGE TRAUERBEGLEITUNG] ${request.id} | Paket: ${pkg}`);
+
+    // Ablage wie bei B2B (data/ ist nicht im Repo)
+    const dataDir = path.join(__dirname, "data");
+    if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+    const file = path.join(dataDir, "trauer_rueckrufe.json");
+    let list = [];
+    if (fs.existsSync(file)) {
+      try { list = JSON.parse(fs.readFileSync(file, "utf8")); } catch { list = []; }
+    }
+    list.push(request);
+    fs.writeFileSync(file, JSON.stringify(list, null, 2), "utf8");
+
+    const transporter = getMailTransporter();
+    if (transporter) {
+      const smtpUser = process.env.SMTP_USER || "info@mymusicmoment24.de";
+      const e = escapeHtml;
+      const row = (label, value) => `<p style="margin:0 0 6px;"><strong>${label}:</strong> ${value ? e(value) : "–"}</p>`;
+      const adminHtml = `
+        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;">
+          <h2 style="margin:0 0 16px;">Rückrufanfrage Trauerbegleitung</h2>
+          <div style="background:#f5f5f4;border:1px solid #e7e5e4;padding:16px;border-radius:8px;">
+            ${row("Name", name)}
+            ${row("Telefon", phone)}
+            ${row("Erreichbar", callTime)}
+            ${row("E-Mail", email)}
+            ${row("Paket", pkg)}
+            ${row("Datum der Trauerfeier", funeralDate)}
+          </div>
+          ${message ? `<div style="margin-top:16px;white-space:pre-wrap;line-height:1.6;">${e(message)}</div>` : ""}
+          <p style="margin-top:20px;font-size:12px;color:#a8a29e;">Eingegangen am ${new Date().toLocaleString("de-DE")} · ${request.id}</p>
+        </div>`;
+      const customerHtml = `
+        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;line-height:1.6;">
+          <p>Guten Tag ${e(name)},</p>
+          <p>vielen Dank für Ihre Anfrage. Wir haben sie erhalten und rufen Sie unter der angegebenen Nummer zurück${callTime ? ` (gewünschte Zeit: ${e(callTime)})` : ""}.</p>
+          <p>Im Telefonat besprechen wir in Ruhe, was gesagt werden soll, und wann Sie die Aufnahme brauchen.</p>
+          <p>Falls Sie vorher etwas ergänzen möchten, antworten Sie einfach auf diese E-Mail.</p>
+          <p style="margin-top:24px;">Mit herzlichen Grüßen<br>Ihr Team von MyMusicMoment24</p>
+        </div>`;
+      try {
+        await transporter.sendMail({
+          from: `"MyMusicMoment24" <${smtpUser}>`,
+          to: ["info@mymusicmoment24.de", "dirk.online.services@gmail.com"],
+          replyTo: email || undefined,
+          subject: `Rückrufanfrage Trauerbegleitung: ${name} (${pkg})`,
+          html: adminHtml,
+        });
+        if (email) {
+          await transporter.sendMail({
+            from: `"MyMusicMoment24" <${smtpUser}>`,
+            to: email,
+            subject: "Ihre Rückrufanfrage bei MyMusicMoment24",
+            html: customerHtml,
+          });
+        }
+      } catch (mailErr) {
+        console.error("⚠️ Fehler beim Mailversand (Trauer-Rückruf):", mailErr.message);
+      }
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Fehler bei Trauer-Rückrufanfrage:", error);
+    res.status(500).json({ success: false, error: "Die Anfrage konnte nicht gesendet werden." });
+  }
+});
+
 // 1. Standard / PayPal Order Endpoint
 app.post("/api/orders", async (req, res) => {
   try {

@@ -46,7 +46,16 @@ const XMAS_DEAL = {
   canonicalPath: "/weihnachts-deal",
 };
 
+// DRAFT (not public): not linked, kept out of search engines
+const TRAUER = {
+  title: "Trauerrede zum Abspielen für Urnenbeisetzung & Trauerfeier | MyMusicMoment24",
+  description: "Persönliche Trauerrede von einer Trauerrednerin, eingesprochen von einer echten Sprecherin und mit ruhiger Musik hinterlegt. Für Urnenbeisetzung, Trauerfeier und Abschied am Sarg. Ab 49 €.",
+  canonicalPath: "/trauerbegleitung",
+  noindex: true,
+};
+
 export const STATIC_PAGE_META = {
+  "/trauerbegleitung": TRAUER,
   "/": HOME,
   "/weihnachts-deal": XMAS_DEAL,
   "/support": SUPPORT,

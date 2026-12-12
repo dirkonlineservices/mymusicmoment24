@@ -1,0 +1,445 @@
+/**
+ * DRAFT (not public): spoken farewell words for funerals ("Trauerbegleitung").
+ * Not linked anywhere, noindex (pageMeta.js), not in sitemap/llms.txt.
+ * Checkout is not wired yet: package buttons preselect the package in the callback form.
+ * No phone number of ours on this page: people request a callback instead.
+ * One female speaker records every text. Candle image: /images/trauer-kerze.jpg (made in Canva).
+ */
+import { useState } from "react";
+import { ArrowLeft, Mic, Phone, PenLine, Headphones, Music2, Feather, Check, ChevronDown, Mail, CheckCircle2, BookOpen, ExternalLink } from "lucide-react";
+
+const CONTACT_EMAIL = "info@mymusicmoment24.de";
+
+// Audiobooks of our sister project Flow der Stille (same female speaker family of offers)
+const AUDIOBOOKS = [
+  {
+    title: "Der Tag, an dem der Schmetterling erwachte",
+    part: "Teil 1",
+    text: "Ein Hörbuch über Übergang, Loslassen und Hoffnung. Für die Zeit, in der sich das Leben verändert.",
+    url: "https://flow-der-stille.de/hoerbuch/schmetterling",
+  },
+  {
+    title: "Wo die Seele den Wind berührt",
+    part: "Teil 2 · für die Trauer",
+    text: "Sanfte Trauerbegleitung mit einer geführten Meditation. Das erste Kapitel können Sie kostenlos anhören.",
+    url: "https://flow-der-stille.de/hoerbuch/wo-die-seele-den-wind-beruehrt",
+  },
+];
+
+// Candle photo (Canva, 1080x1440)
+function CandleVisual() {
+  return (
+    <div className="mx-auto w-full max-w-sm aspect-[3/4] rounded-3xl overflow-hidden bg-stone-800 shadow-xl">
+      <img
+        src="/images/trauer-kerze.jpg"
+        alt="Brennende weiße Kerze mit Eukalyptuszweig und Blütenblättern auf einem Holztisch"
+        width="1080"
+        height="1440"
+        fetchpriority="high"
+        className="h-full w-full object-cover"
+      />
+    </div>
+  );
+}
+
+const PACKAGES = [
+  { minutes: 10, price: "49 €", note: "Für eine kurze Würdigung oder einen Abschiedsgruß" },
+  { minutes: 15, price: "59 €", note: "Raum für Lebensweg, Erinnerungen und Dank", featured: true },
+  { minutes: 20, price: "69 €", note: "Für eine ausführliche Rede mit mehreren Lebensstationen" },
+];
+
+const STEPS = [
+  {
+    icon: Feather,
+    title: "Länge wählen und bestellen",
+    text: "Sie wählen, wie lang die Aufnahme werden soll, und sagen uns, wann wir Sie anrufen dürfen.",
+  },
+  {
+    icon: Phone,
+    title: "Persönliches Telefonat",
+    text: "In einem ruhigen Gespräch erzählen Sie von dem Menschen, den Sie verabschieden. Gemeinsam legen wir fest, was gesagt werden soll. Wenn Sie schon einen eigenen Text haben, besprechen wir diesen.",
+  },
+  {
+    icon: PenLine,
+    title: "Der Text zur Ansicht",
+    text: "Eine ausgebildete Trauerrednerin schreibt aus Ihren Erzählungen den Text. Sie lesen ihn in Ruhe und sagen uns, was geändert werden soll.",
+  },
+  {
+    icon: Mic,
+    title: "Eingesprochen von einer Sprecherin",
+    text: "Wenn der Text für Sie stimmt, spricht ihn unsere Sprecherin ein. Sie hören sich die Aufnahme an, bevor es weitergeht.",
+  },
+  {
+    icon: Music2,
+    title: "Mit Musik hinterlegt",
+    text: "Zum Schluss legen wir die Aufnahme auf ruhige Musik nach Ihrem Wunsch. Sie erhalten die fertige Datei, die bei der Trauerfeier abgespielt werden kann.",
+  },
+];
+
+const OCCASIONS = [
+  "Bei der Urnenbeisetzung, wenn es keine große Trauerfeier gibt und trotzdem ein paar Worte gesagt werden sollen",
+  "Bei einer kleinen Trauerfeier am Sarg oder einer Abschiednahme im engsten Familienkreis",
+  "Bei einer Baumbestattung, Seebestattung oder Gedenkfeier ohne Trauerredner vor Ort",
+  "Wenn niemand aus der Familie selbst sprechen kann oder möchte",
+  "Für Angehörige, die nicht anreisen können, als Gruß zum Abspielen",
+  "Als Erinnerung, die Sie später noch einmal anhören können",
+];
+
+const FAQ = [
+  {
+    q: "Wird der Text wirklich von einem Menschen gesprochen?",
+    a: "Ja. Jede Aufnahme spricht unsere Sprecherin ein. Wir verwenden keine KI-Stimme.",
+  },
+  {
+    q: "Wer spricht den Text ein?",
+    a: "Unsere Sprecherin. Alle Aufnahmen spricht dieselbe Frau ein, mit ruhiger und warmer Stimme. Eine männliche Stimme bieten wir nicht an.",
+  },
+  {
+    q: "Passt die Aufnahme auch zu einer Urnenbeisetzung?",
+    a: "Ja. Gerade bei einer Urnenbeisetzung gibt es oft keine große Trauerfeier und keinen Redner. Die Aufnahme lässt sich am Grab über eine kleine Lautsprecherbox abspielen, in der Trauerhalle über die Anlage des Bestatters.",
+  },
+  {
+    q: "Kann die Aufnahme bei einer Trauerfeier am Sarg abgespielt werden?",
+    a: "Ja. Geben Sie die Datei vorab dem Bestatter oder der Friedhofsverwaltung. Sie wird dann wie Musik über die Anlage abgespielt.",
+  },
+  {
+    q: "Wer schreibt den Text?",
+    a: "Eine ausgebildete Trauerrednerin. Grundlage ist das Telefonat mit Ihnen. Sie bekommen den Text vorab zu lesen und können Änderungen wünschen.",
+  },
+  {
+    q: "Kann ich meinen eigenen Text einsprechen lassen?",
+    a: "Ja. Schicken Sie uns Ihren Text oder bringen Sie ihn mit ins Telefonat. Auf Wunsch geht die Trauerrednerin ihn mit Ihnen durch.",
+  },
+  {
+    q: "Wie schnell ist die Aufnahme fertig?",
+    a: "Sagen Sie uns im Telefonat, wann die Trauerfeier stattfindet. Wir richten uns nach Ihrem Termin.",
+  },
+  {
+    q: "Welche Musik wird verwendet?",
+    a: "Ruhige Musik, die zu Ihren Wünschen passt, zum Beispiel Klavier, Streicher oder Gitarre. Was Ihnen wichtig ist, besprechen wir im Telefonat.",
+  },
+  {
+    q: "Wie erhalte ich die Aufnahme?",
+    a: "Als Audiodatei, die Sie per E-Mail bekommen. Sie können sie dem Bestatter geben oder bei der Feier selbst abspielen.",
+  },
+];
+
+export default function TrauerPage({ onBackToHome }) {
+  const [openFaq, setOpenFaq] = useState(0);
+  const [form, setForm] = useState({
+    name: "", phone: "", callTime: "", email: "", package: "offen", funeralDate: "", message: "", consent: false, website: "",
+  });
+  const [status, setStatus] = useState({ state: "idle", error: "" });
+
+  const update = (field) => (e) =>
+    setForm((prev) => ({ ...prev, [field]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+
+  const choosePackage = (minutes) => (e) => {
+    e.preventDefault();
+    setForm((prev) => ({ ...prev, package: String(minutes) }));
+    document.getElementById("rueckruf")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setStatus({ state: "sending", error: "" });
+    try {
+      const res = await fetch("/api/trauer-rueckruf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || "Die Anfrage konnte nicht gesendet werden.");
+      setStatus({ state: "sent", error: "" });
+    } catch (err) {
+      setStatus({ state: "error", error: err.message });
+    }
+  };
+
+  const inputClass =
+    "mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-stone-900 placeholder:text-stone-400 focus:border-stone-600 focus:outline-none focus:ring-2 focus:ring-stone-200";
+
+  return (
+    <div className="min-h-screen bg-[#f7f5f1] text-stone-800 pb-16">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200">
+        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+          <button
+            onClick={onBackToHome}
+            className="flex items-center gap-2 text-xs sm:text-sm text-stone-500 hover:text-stone-900 transition"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Zur Startseite</span>
+          </button>
+          <button onClick={onBackToHome} className="flex items-center gap-2.5 text-sm font-bold text-stone-900">
+            <img src="/images/logo-icon.png" alt="MyMusicMoment24 Logo" className="w-8 h-8 object-contain" width="32" height="32" />
+            <span>MyMusicMoment<span className="text-amber-500">24</span></span>
+          </button>
+          <a href="#rueckruf" className="hidden sm:flex items-center gap-2 text-sm text-stone-600 hover:text-stone-900">
+            <Phone className="w-4 h-4" />
+            <span>Rückruf anfordern</span>
+          </a>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section className="max-w-6xl mx-auto px-4 pt-12 pb-14 grid lg:grid-cols-[1.2fr_1fr] gap-10 items-center">
+        <div className="text-center lg:text-left">
+        <p className="text-xs uppercase tracking-[0.2em] text-stone-500 mb-5">Trauerbegleitung</p>
+        <h1 className="font-serif text-4xl sm:text-5xl text-stone-900 leading-tight">
+          Abschiedsworte für die Trauerfeier
+        </h1>
+        <p className="mt-6 text-lg text-stone-600 leading-relaxed">
+          Eine ausgebildete Trauerrednerin schreibt mit Ihnen eine persönliche Trauerrede über den Menschen, den Sie
+          verabschieden. Unsere Sprecherin spricht sie ein, wir hinterlegen sie mit ruhiger Musik, und Sie erhalten
+          eine Aufnahme für die Trauerfeier, die Urnenbeisetzung oder den Abschied am Sarg.
+        </p>
+        <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-sm text-stone-700">
+          <Mic className="w-4 h-4 text-stone-500" />
+          <span>Eingesprochen von einer echten Frauenstimme, keine KI-Stimme</span>
+        </div>
+        <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+          <a href="#pakete" className="rounded-full bg-stone-900 px-7 py-3.5 text-white font-semibold hover:bg-stone-700 transition">
+            Länge und Preis wählen
+          </a>
+          <a href="#rueckruf" className="rounded-full border border-stone-300 bg-white px-7 py-3.5 font-semibold text-stone-800 hover:border-stone-500 transition">
+            Rückruf anfordern
+          </a>
+        </div>
+        </div>
+        <CandleVisual />
+      </section>
+
+      {/* Three promises */}
+      <section className="max-w-5xl mx-auto px-4 pb-16 grid sm:grid-cols-3 gap-4">
+        {[
+          { icon: Phone, title: "Ein persönliches Gespräch", text: "Wir rufen Sie zu einer Zeit an, die Ihnen passt, und hören zu. Was gesagt werden soll, klären wir gemeinsam." },
+          { icon: PenLine, title: "Geschrieben von einer Trauerrednerin", text: "Der Text entsteht aus Ihren Erinnerungen. Sie lesen ihn, bevor er gesprochen wird." },
+          { icon: Mic, title: "Gesprochen von einer Sprecherin", text: "Eine echte Frauenstimme mit Wärme und Ruhe. Sie hören die Aufnahme vorab." },
+        ].map(({ icon: Icon, title, text }) => (
+          <div key={title} className="rounded-2xl bg-white border border-stone-200 p-6">
+            <Icon className="w-6 h-6 text-stone-500" />
+            <h2 className="mt-4 font-semibold text-stone-900">{title}</h2>
+            <p className="mt-2 text-sm text-stone-600 leading-relaxed">{text}</p>
+          </div>
+        ))}
+      </section>
+
+      {/* Process */}
+      <section className="bg-white border-y border-stone-200">
+        <div className="max-w-3xl mx-auto px-4 py-16">
+          <h2 className="font-serif text-3xl text-stone-900 text-center">So entsteht Ihre Aufnahme</h2>
+          <p className="mt-3 text-center text-stone-600">Fünf Schritte. Bei jedem Schritt entscheiden Sie mit.</p>
+          <ol className="mt-12 space-y-8">
+            {STEPS.map(({ icon: Icon, title, text }, i) => (
+              <li key={title} className="flex gap-5">
+                <div className="flex flex-col items-center">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-300 bg-[#f7f5f1]">
+                    <Icon className="w-5 h-5 text-stone-600" />
+                  </span>
+                  {i < STEPS.length - 1 && <span className="mt-2 w-px flex-1 bg-stone-200" />}
+                </div>
+                <div className="pb-2">
+                  <p className="text-xs uppercase tracking-wider text-stone-400">Schritt {i + 1}</p>
+                  <h3 className="mt-1 font-semibold text-stone-900">{title}</h3>
+                  <p className="mt-1.5 text-stone-600 leading-relaxed">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Packages */}
+      <section id="pakete" className="max-w-5xl mx-auto px-4 py-16 scroll-mt-20">
+        <h2 className="font-serif text-3xl text-stone-900 text-center">Länge und Preis</h2>
+        <p className="mt-3 text-center text-stone-600">
+          Festpreis. Telefonat, Text, Sprecheraufnahme und Musik sind immer enthalten.
+        </p>
+        <div className="mt-10 grid sm:grid-cols-3 gap-4">
+          {PACKAGES.map(({ minutes, price, note, featured }) => (
+            <div
+              key={minutes}
+              className={`rounded-2xl p-7 flex flex-col ${featured ? "bg-stone-900 text-white" : "bg-white border border-stone-200"}`}
+            >
+              <p className={`text-sm ${featured ? "text-stone-300" : "text-stone-500"}`}>Aufnahme mit</p>
+              <p className="mt-1 text-2xl font-semibold">rund {minutes} Minuten</p>
+              <p className="mt-4 text-4xl font-bold">{price}</p>
+              <p className={`mt-4 text-sm leading-relaxed ${featured ? "text-stone-300" : "text-stone-600"}`}>{note}</p>
+              <ul className={`mt-5 space-y-2 text-sm ${featured ? "text-stone-200" : "text-stone-700"}`}>
+                {["Persönliches Telefonat", "Text von einer Trauerrednerin", "Gesprochen von unserer Sprecherin", "Hinterlegt mit ruhiger Musik"].map((item) => (
+                  <li key={item} className="flex gap-2">
+                    <Check className="w-4 h-4 mt-0.5 shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <a
+                href="#rueckruf"
+                onClick={choosePackage(minutes)}
+                className={`mt-7 rounded-full px-5 py-3 text-center font-semibold transition ${
+                  featured ? "bg-white text-stone-900 hover:bg-stone-200" : "bg-stone-900 text-white hover:bg-stone-700"
+                }`}
+              >
+                {minutes} Minuten wählen
+              </a>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* When */}
+      <section className="max-w-3xl mx-auto px-4 pb-16">
+        <h2 className="font-serif text-3xl text-stone-900 text-center">Für Urnenbeisetzung, Trauerfeier und Abschied am Sarg</h2>
+        <ul className="mt-8 space-y-3">
+          {OCCASIONS.map((item) => (
+            <li key={item} className="flex gap-3 rounded-xl bg-white border border-stone-200 px-5 py-4 text-stone-700">
+              <Headphones className="w-5 h-5 mt-0.5 shrink-0 text-stone-400" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Flow der Stille audiobooks */}
+      <section className="bg-white border-y border-stone-200 mb-16">
+        <div className="max-w-5xl mx-auto px-4 py-16">
+          <p className="text-xs uppercase tracking-[0.2em] text-stone-500 text-center">Nach dem Abschied</p>
+          <h2 className="mt-3 font-serif text-3xl text-stone-900 text-center">Hörbücher für die Zeit der Trauer</h2>
+          <p className="mt-3 max-w-2xl mx-auto text-center text-stone-600">
+            Bei Flow der Stille, unserem Angebot für Ruhe und Achtsamkeit, gibt es die Schmetterlings-Reihe. Der zweite
+            Teil ist eigens für Trauernde entstanden.
+          </p>
+          <div className="mt-10 grid sm:grid-cols-2 gap-4">
+            {AUDIOBOOKS.map(({ title, part, text, url }) => (
+              <a
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noopener"
+                className="group rounded-2xl border border-stone-200 bg-[#f7f5f1] p-6 hover:border-stone-400 transition flex flex-col"
+              >
+                <div className="flex items-center gap-2 text-sm text-stone-500">
+                  <BookOpen className="w-4 h-4" />
+                  <span>{part}</span>
+                </div>
+                <h3 className="mt-3 font-serif text-xl text-stone-900">{title}</h3>
+                <p className="mt-2 text-stone-600 leading-relaxed flex-1">{text}</p>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-stone-800 group-hover:underline">
+                  Bei Flow der Stille anhören <ExternalLink className="w-3.5 h-3.5" />
+                </span>
+              </a>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-sm">
+            <a href="https://flow-der-stille.de/hoerbuecher" target="_blank" rel="noopener" className="text-stone-600 underline hover:text-stone-900">
+              Alle Hörbücher von Flow der Stille
+            </a>
+          </p>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="max-w-3xl mx-auto px-4 pb-16">
+        <h2 className="font-serif text-3xl text-stone-900 text-center">Häufige Fragen</h2>
+        <div className="mt-8 divide-y divide-stone-200 rounded-2xl bg-white border border-stone-200">
+          {FAQ.map(({ q, a }, i) => (
+            <div key={q}>
+              <button
+                onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left font-medium text-stone-900"
+                aria-expanded={openFaq === i}
+              >
+                <span>{q}</span>
+                <ChevronDown className={`w-5 h-5 shrink-0 text-stone-400 transition ${openFaq === i ? "rotate-180" : ""}`} />
+              </button>
+              {openFaq === i && <p className="px-6 pb-5 -mt-1 text-stone-600 leading-relaxed">{a}</p>}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Callback form */}
+      <section id="rueckruf" className="max-w-3xl mx-auto px-4 scroll-mt-20">
+        <div className="rounded-2xl bg-white border border-stone-200 p-6 sm:p-10">
+          <h2 className="font-serif text-3xl text-stone-900 text-center">Wir rufen Sie an</h2>
+          <p className="mt-3 text-center text-stone-600">
+            Hinterlassen Sie Ihre Nummer und wann es Ihnen passt. Wir melden uns zu dieser Zeit bei Ihnen und
+            besprechen alles in Ruhe. Die Anfrage ist unverbindlich.
+          </p>
+
+          {status.state === "sent" ? (
+            <div className="mt-8 rounded-xl bg-[#f7f5f1] border border-stone-200 p-6 text-center">
+              <CheckCircle2 className="w-8 h-8 mx-auto text-stone-600" />
+              <p className="mt-3 font-semibold text-stone-900">Vielen Dank. Ihre Anfrage ist angekommen.</p>
+              <p className="mt-2 text-stone-600">Wir rufen Sie zur gewünschten Zeit an.</p>
+            </div>
+          ) : (
+            <form onSubmit={submit} className="mt-8 grid gap-5 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-stone-700">
+                Ihr Name *
+                <input required value={form.name} onChange={update("name")} autoComplete="name" className={inputClass} />
+              </label>
+              <label className="block text-sm font-medium text-stone-700">
+                Telefonnummer *
+                <input required type="tel" value={form.phone} onChange={update("phone")} autoComplete="tel" className={inputClass} />
+              </label>
+              <label className="block text-sm font-medium text-stone-700 sm:col-span-2">
+                Wann dürfen wir Sie anrufen?
+                <input value={form.callTime} onChange={update("callTime")} placeholder="z. B. werktags ab 17 Uhr oder Samstagvormittag" className={inputClass} />
+              </label>
+              <label className="block text-sm font-medium text-stone-700">
+                E-Mail (für die Bestätigung)
+                <input type="email" value={form.email} onChange={update("email")} autoComplete="email" className={inputClass} />
+              </label>
+              <label className="block text-sm font-medium text-stone-700">
+                Gewünschte Länge
+                <select value={form.package} onChange={update("package")} className={inputClass}>
+                  <option value="offen">Noch unsicher</option>
+                  {PACKAGES.map(({ minutes, price }) => (
+                    <option key={minutes} value={String(minutes)}>{`rund ${minutes} Minuten (${price})`}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-stone-700 sm:col-span-2">
+                Datum der Trauerfeier, falls schon bekannt
+                <input value={form.funeralDate} onChange={update("funeralDate")} placeholder="z. B. 18. Januar" className={inputClass} />
+              </label>
+              <label className="block text-sm font-medium text-stone-700 sm:col-span-2">
+                Möchten Sie uns vorab etwas mitteilen?
+                <textarea rows={4} value={form.message} onChange={update("message")} className={inputClass} />
+              </label>
+              {/* Honeypot gegen Spam, für Besucher unsichtbar */}
+              <input type="text" name="website" value={form.website} onChange={update("website")} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+              <label className="flex gap-3 text-sm text-stone-600 sm:col-span-2">
+                <input type="checkbox" required checked={form.consent} onChange={update("consent")} className="mt-1 h-4 w-4 shrink-0 accent-stone-800" />
+                <span>
+                  Ich bin einverstanden, dass meine Angaben zur Bearbeitung meiner Anfrage und für den Rückruf verwendet
+                  werden. Mehr dazu in der <a href="/datenschutz" className="underline">Datenschutzerklärung</a>. *
+                </span>
+              </label>
+              {status.state === "error" && (
+                <p className="sm:col-span-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{status.error}</p>
+              )}
+              <div className="sm:col-span-2 flex flex-col items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={status.state === "sending"}
+                  className="rounded-full bg-stone-900 px-8 py-3.5 text-white font-semibold hover:bg-stone-700 transition disabled:opacity-60"
+                >
+                  {status.state === "sending" ? "Wird gesendet …" : "Rückruf anfordern"}
+                </button>
+                <p className="text-sm text-stone-500">
+                  Lieber schriftlich?{" "}
+                  <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Frage zu Abschiedsworten")}`} className="inline-flex items-center gap-1 underline">
+                    <Mail className="w-3.5 h-3.5" /> {CONTACT_EMAIL}
+                  </a>
+                </p>
+              </div>
+            </form>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
