@@ -291,7 +291,7 @@ export default function TrauerPage({ onBackToHome }) {
       <section id="pakete" className="max-w-5xl mx-auto px-4 py-16 scroll-mt-20">
         <h2 className="font-serif text-3xl text-stone-900 text-center">Länge und Preis</h2>
         <p className="mt-3 text-center text-stone-600">
-          Festpreis inkl. MwSt. Telefonat, Text, Sprecheraufnahme und Musik sind immer enthalten.
+          Festpreis. Telefonat, Text, Sprecheraufnahme und Musik sind immer enthalten.
         </p>
         <div className="mt-10 grid sm:grid-cols-3 gap-4">
           {PACKAGES.map(({ minutes, price, note, featured }) => (
@@ -309,7 +309,7 @@ export default function TrauerPage({ onBackToHome }) {
               <p className={`text-sm ${featured ? "text-stone-300" : "text-stone-500"}`}>Aufnahme mit</p>
               <p className="mt-1 text-2xl font-semibold">rund {minutes} Minuten</p>
               <p className="mt-4 text-4xl font-bold">{price}</p>
-              <p className={`mt-1 text-xs ${featured ? "text-stone-400" : "text-stone-500"}`}>inkl. MwSt.</p>
+              <p className={`mt-1 text-xs ${featured ? "text-stone-400" : "text-stone-500"}`}>gemäß § 19 UStG ohne Umsatzsteuer</p>
               <p className={`mt-4 text-sm leading-relaxed ${featured ? "text-stone-300" : "text-stone-600"}`}>{note}</p>
               <ul className={`mt-5 space-y-2 text-sm ${featured ? "text-stone-200" : "text-stone-700"}`}>
                 {["Persönliches Telefonat", "Text von einer Trauerrednerin", "Gesprochen von unserer Sprecherin", "Hinterlegt mit ruhiger Musik"].map((item) => (
@@ -532,8 +532,8 @@ export default function TrauerPage({ onBackToHome }) {
                   {status.state === "sending"
                     ? "Wird gesendet …"
                     : form.paymentMethod === "stripe"
-                      ? `Weiter zur Zahlung${selected ? ` (${selected.price} inkl. MwSt.)` : ""}`
-                      : `Zahlungspflichtig bestellen${selected ? ` (${selected.price} inkl. MwSt.)` : ""}`}
+                      ? `Weiter zur Zahlung${selected ? ` (${selected.price})` : ""}`
+                      : `Zahlungspflichtig bestellen${selected ? ` (${selected.price})` : ""}`}
                 </button>
                 <p className="text-sm text-stone-500">
                   Lieber schriftlich?{" "}
