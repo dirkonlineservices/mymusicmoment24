@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { 
   Music, Sparkles, Heart, Star, ShieldCheck, Clock, Headphones, Gift, Play, Check,
-  ArrowRight, ChevronRight, FileText, Menu, X, ExternalLink, PartyPopper, Cake
+  ArrowRight, ChevronRight, ChevronDown, FileText, Menu, X, ExternalLink, PartyPopper, Cake
 } from "lucide-react";
 import AudioPlayer from "../components/AudioPlayer";
 import Configurator from "../components/Configurator";
@@ -36,6 +36,32 @@ const OCCASION_GUIDES = [
   { slug: "jubilaum-song", label: "Jubiläum & Hochzeitstag", labelEn: "Anniversary song" },
   { slug: "personalisierte-lieder", label: "Personalisierten Song erstellen lassen", labelEn: "Have a personalized song made" },
 ];
+
+// "Anlässe" menu in the header. Trauer is German only and kept in its own, quieter group.
+const OCCASION_MENU = [
+  {
+    title: "Feiern", titleEn: "Celebrations",
+    items: [
+      { slug: "individueller-hochzeitssong", label: "Hochzeitslied", labelEn: "Wedding song" },
+      { slug: "personalisierte-geburtstagslieder", label: "Geburtstagslied mit Namen", labelEn: "Birthday song" },
+      { slug: "jubilaum-song", label: "Jubiläum & Hochzeitstag", labelEn: "Anniversary song" },
+      { slug: "song-zum-ruhestand", label: "Song zum Ruhestand", labelEn: "Retirement song" },
+      { slug: "personalisierter-song-weihnachtsgeschenk", label: "Song als Weihnachtsgeschenk", labelEn: "Song as a Christmas gift" },
+    ],
+  },
+  {
+    title: "Abschied", titleEn: null, quiet: true,
+    items: [{ href: "/trauerbegleitung", label: "Abschiedsworte für die Trauerfeier", note: "Gesprochen, mit ruhiger Musik" }],
+  },
+  {
+    title: "Für Firmen", titleEn: "For businesses",
+    items: [{ b2b: true, label: "Agenturen & B2B", labelEn: "Agencies & B2B" }],
+  },
+];
+
+function occasionGroups(language) {
+  return OCCASION_MENU.filter((g) => language !== "en" || g.titleEn);
+}
 
 // Letzter Bestelltag für Weihnachten; Banner erscheint von Oktober bis zu diesem Tag
 function getXmasDaysLeft(now = new Date()) {
@@ -79,6 +105,38 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
   const { t, language, lp } = useLanguage();
   const [activeFaq, setActiveFaq] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [occasionsOpen, setOccasionsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!occasionsOpen) return;
+    const onKey = (e) => e.key === "Escape" && setOccasionsOpen(false);
+    const onClick = (e) => !e.target.closest?.("[data-occasions-menu]") && setOccasionsOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [occasionsOpen]);
+
+  // One link in the "Anlässe" menu: guide pages and B2B use in-app navigation, Trauer is a normal link.
+  const occasionLink = (item, className, onDone) => {
+    const label = language === "en" && item.labelEn ? item.labelEn : item.label;
+    const href = item.href ? item.href : item.b2b ? lp("/b2b") : lp(`/${item.slug}`);
+    const onClick = (e) => {
+      if (item.href || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      onDone?.();
+      if (item.b2b) onNavigateB2B();
+      else onNavigateBlog(item.slug);
+    };
+    return (
+      <a key={href} href={href} onClick={onClick} className={className}>
+        <span className="block">{label}</span>
+        {item.note && language !== "en" && <span className="block text-xs font-normal text-stone-400 mt-0.5">{item.note}</span>}
+      </a>
+    );
+  };
 
   const faqs = t("faq.items", []);
 
@@ -182,23 +240,62 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
 
           {/* Desktop Navigation Links */}
           <nav className="hidden xl:flex items-center justify-center gap-5 xl:gap-6 text-sm font-medium text-stone-600 whitespace-nowrap">
-            <a href="#shop" className="hover:text-amber-600 transition">{t("nav.shop")}</a>
             <a href="#hoerproben" className="hover:text-amber-600 transition">{t("nav.samples")}</a>
             <a href="#prozess" className="hover:text-amber-600 transition">{t("nav.process")}</a>
             <a href="#preise" className="hover:text-amber-600 transition">{t("nav.prices", "Preise")}</a>
             <a href="#kundenstimmen" className="hover:text-amber-600 transition">{t("nav.reviews")}</a>
             <a href="#faq" className="hover:text-amber-600 transition">{t("nav.faq")}</a>
-            <a
-              href={lp("/individueller-hochzeitssong")}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                e.preventDefault();
-                onNavigateBlog("individueller-hochzeitssong");
-              }}
-              className="text-amber-600 hover:text-amber-700 transition font-semibold"
+            <div
+              data-occasions-menu
+              className="relative"
+              onMouseEnter={() => setOccasionsOpen(true)}
+              onMouseLeave={() => setOccasionsOpen(false)}
             >
-              {t("nav.guide")}
-            </a>
+              <button
+                type="button"
+                onClick={() => setOccasionsOpen((v) => !v)}
+                aria-expanded={occasionsOpen}
+                aria-haspopup="true"
+                className="inline-flex items-center gap-1 text-amber-600 hover:text-amber-700 transition font-semibold"
+              >
+                {language === "en" ? "Occasions" : "Anlässe"}
+                <ChevronDown className={`w-4 h-4 transition-transform ${occasionsOpen ? "rotate-180" : ""}`} />
+              </button>
+              {occasionsOpen && (
+                <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 z-50">
+                  <div className="w-[560px] rounded-2xl border border-stone-200 bg-white shadow-xl p-5 grid grid-cols-[1.2fr_1fr] gap-6 whitespace-normal">
+                    {occasionGroups(language).map((group, gi) => (
+                      <div
+                        key={group.title}
+                        className={gi === 0 ? "row-span-2" : group.quiet ? "rounded-xl bg-[#f7f5f1] border border-stone-200 p-3 -m-1" : ""}
+                      >
+                        <p className="text-[11px] uppercase tracking-[0.15em] text-stone-400 font-semibold mb-2">
+                          {language === "en" ? group.titleEn : group.title}
+                        </p>
+                        <div className="flex flex-col">
+                          {group.items.map((item) =>
+                            occasionLink(
+                              item,
+                              group.quiet
+                                ? "py-1 text-sm font-medium text-stone-700 hover:text-stone-950 transition"
+                                : "py-1.5 text-sm font-medium text-stone-700 hover:text-amber-600 transition",
+                              () => setOccasionsOpen(false)
+                            )
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    <a
+                      href="#shop"
+                      onClick={() => setOccasionsOpen(false)}
+                      className="col-span-2 -mb-1 pt-3 border-t border-stone-100 text-sm font-semibold text-amber-600 hover:text-amber-700 inline-flex items-center gap-1"
+                    >
+                      {language === "en" ? "See all occasions" : "Alle Anlässe ansehen"} <ArrowRight className="w-4 h-4" />
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
             <a
               href={aboutHref}
               onClick={(e) => {
@@ -240,9 +337,6 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
               <LanguageSwitcher />
             </div>
             <nav className="flex flex-col space-y-2.5 text-sm font-semibold text-stone-700">
-              <a href="#shop" onClick={closeMobileMenu} className="px-3 py-2 rounded-lg hover:bg-stone-50 transition">
-                {t("nav.shop")}
-              </a>
               <a href="#hoerproben" onClick={closeMobileMenu} className="px-3 py-2 rounded-lg hover:bg-stone-50 transition">
                 {t("nav.samples")}
               </a>
@@ -258,6 +352,21 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
               <a href="#faq" onClick={closeMobileMenu} className="px-3 py-2 rounded-lg hover:bg-stone-50 transition">
                 {t("nav.faq")}
               </a>
+              <div className="px-3 py-2 rounded-xl bg-stone-50 border border-stone-100">
+                <p className="text-[11px] uppercase tracking-[0.15em] text-stone-400 font-semibold mb-1">
+                  {language === "en" ? "Occasions" : "Anlässe"}
+                </p>
+                {occasionGroups(language).filter((g) => !g.items.some((i) => i.b2b)).map((group) => (
+                  <div key={group.title} className={group.quiet ? "mt-2 pt-2 border-t border-stone-200" : "mt-1"}>
+                    {group.items.map((item) =>
+                      occasionLink(item, "block py-1.5 text-sm font-medium text-stone-700 hover:text-amber-600", closeMobileMenu)
+                    )}
+                  </div>
+                ))}
+                <a href="#shop" onClick={closeMobileMenu} className="mt-2 pt-2 border-t border-stone-200 flex items-center gap-1 text-sm font-semibold text-amber-600">
+                  {language === "en" ? "See all occasions" : "Alle Anlässe ansehen"} <ArrowRight className="w-4 h-4" />
+                </a>
+              </div>
               <a
                 href={lp("/individueller-hochzeitssong")}
                 onClick={(e) => {

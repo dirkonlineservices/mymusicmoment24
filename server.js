@@ -752,105 +752,240 @@ app.post("/api/b2b-inquiry", async (req, res) => {
   }
 });
 
-// Rückrufanfrage Trauerbegleitung (Entwurfsseite /trauerbegleitung).
-// Wir rufen zurück; die Telefonnummer von MyMusicMoment24 wird dort bewusst nicht genannt.
-const TRAUER_PACKAGES = { "10": "10 Minuten (49 €)", "15": "15 Minuten (59 €)", "20": "20 Minuten (69 €)", offen: "Noch unsicher" };
+// Trauerbegleitung (/trauerbegleitung): pay first (Stripe or bank transfer), then we call back.
+// Our phone number is deliberately not shown on that page. PayPal follows with a separate business account.
+const TRAUER_PACKAGES = {
+  "10": { label: "rund 10 Minuten", price: 49 },
+  "15": { label: "rund 15 Minuten", price: 59 },
+  "20": { label: "rund 20 Minuten", price: 69 },
+};
+const TRAUER_BANK = {
+  holder: process.env.BANK_HOLDER || "Dirk Schmetzer",
+  bank: process.env.BANK_NAME || "ING DiBa",
+  iban: process.env.BANK_IBAN || process.env.VITE_BANK_IBAN || "DE92 5001 0517 5431 9731 25",
+  bic: process.env.BANK_BIC || "INGDDEFFXXX",
+};
+const TRAUER_STRIPE_CHUNK = 490; // Stripe metadata values are limited to 500 characters
 
-app.post("/api/trauer-rueckruf", async (req, res) => {
+function trauerDataFile() {
+  const dataDir = path.join(__dirname, "data");
+  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+  return path.join(dataDir, "trauer_bestellungen.json");
+}
+
+function readTrauerOrders() {
+  const file = trauerDataFile();
+  if (!fs.existsSync(file)) return [];
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return []; }
+}
+
+function saveTrauerOrder(order) {
+  const list = readTrauerOrders();
+  list.push(order);
+  fs.writeFileSync(trauerDataFile(), JSON.stringify(list, null, 2), "utf8");
+}
+
+// Validates the order form. Returns { order } or { error }.
+function parseTrauerOrder(body) {
+  const clip = (v, max) => String(v ?? "").trim().slice(0, max);
+  const order = {
+    name: clip(body.name, 120),
+    phone: clip(body.phone, 40),
+    email: clip(body.email, 160),
+    callTime: clip(body.callTime, 200),
+    funeralDate: clip(body.funeralDate, 60),
+    message: clip(body.message, 2900),
+    packageKey: String(body.package || ""),
+  };
+  const pkg = TRAUER_PACKAGES[order.packageKey];
+  if (!pkg) return { error: "Bitte wählen Sie die Länge der Aufnahme." };
+  if (!order.name || !order.phone || !order.email || body.consent !== true) {
+    return { error: "Bitte Name, Telefonnummer, E-Mail und Einwilligung angeben." };
+  }
+  if (!/^[+\d][\d\s()/-]{5,}$/.test(order.phone)) return { error: "Bitte eine gültige Telefonnummer angeben." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(order.email)) return { error: "Bitte eine gültige E-Mail-Adresse angeben." };
+  order.packageLabel = pkg.label;
+  order.amount = pkg.price.toFixed(2);
+  return { order };
+}
+
+async function sendTrauerMails(order) {
+  const transporter = getMailTransporter();
+  if (!transporter) return;
+  const smtpUser = process.env.SMTP_USER || "info@mymusicmoment24.de";
+  const e = escapeHtml;
+  const paid = order.paymentStatus === "bezahlt";
+  const amountText = order.amount.replace(".", ",") + " €";
+  const row = (label, value) => `<p style="margin:0 0 6px;"><strong>${label}:</strong> ${value ? e(value) : "–"}</p>`;
+  const paymentBox = paid
+    ? `<div style="background:#dcfce7;border:1px solid #86efac;padding:12px 16px;border-radius:8px;margin-bottom:16px;"><strong>Bezahlt</strong> per Stripe (${e(order.transactionId)}). Bitte zur gewünschten Zeit anrufen.</div>`
+    : `<div style="background:#fef3c7;border:1px solid #fcd34d;padding:12px 16px;border-radius:8px;margin-bottom:16px;"><strong>Überweisung offen:</strong> ${amountText} mit Verwendungszweck ${e(order.id)}. Erst nach Geldeingang anrufen.</div>`;
+  const adminHtml = `
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;">
+      <h2 style="margin:0 0 16px;">Bestellung Trauerbegleitung</h2>
+      ${paymentBox}
+      <div style="background:#f5f5f4;border:1px solid #e7e5e4;padding:16px;border-radius:8px;">
+        ${row("Name", order.name)}
+        ${row("Telefon", order.phone)}
+        ${row("Erreichbar", order.callTime)}
+        ${row("E-Mail", order.email)}
+        ${row("Paket", `${order.packageLabel} (${amountText})`)}
+        ${row("Datum der Trauerfeier", order.funeralDate)}
+      </div>
+      ${order.message ? `<div style="margin-top:16px;white-space:pre-wrap;line-height:1.6;">${e(order.message)}</div>` : ""}
+      <p style="margin-top:20px;font-size:12px;color:#a8a29e;">Eingegangen am ${new Date().toLocaleString("de-DE")} · ${e(order.id)}</p>
+    </div>`;
+  const callLine = `Wir rufen Sie unter ${e(order.phone)} an${order.callTime ? ` (gewünschte Zeit: ${e(order.callTime)})` : ""}.`;
+  const customerHtml = paid
+    ? `
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;line-height:1.6;">
+      <p>Guten Tag ${e(order.name)},</p>
+      <p>vielen Dank für Ihre Bestellung. Ihre Zahlung über ${amountText} für eine Aufnahme mit ${e(order.packageLabel)} ist eingegangen.</p>
+      <p>${callLine} Im Telefonat besprechen wir in Ruhe, was gesagt werden soll und wann Sie die Aufnahme brauchen.</p>
+      <p>Falls Sie vorher etwas ergänzen möchten, antworten Sie einfach auf diese E-Mail.</p>
+      <p style="margin-top:24px;">Mit herzlichen Grüßen<br>Ihr Team von MyMusicMoment24</p>
+      <p style="font-size:12px;color:#a8a29e;">Bestellnummer: ${e(order.id)}</p>
+    </div>`
+    : `
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;line-height:1.6;">
+      <p>Guten Tag ${e(order.name)},</p>
+      <p>vielen Dank für Ihre Bestellung einer Aufnahme mit ${e(order.packageLabel)}. Bitte überweisen Sie ${amountText} auf dieses Konto:</p>
+      <div style="background:#f5f5f4;border:1px solid #e7e5e4;padding:16px;border-radius:8px;">
+        ${row("Empfänger", TRAUER_BANK.holder)}
+        ${row("IBAN", TRAUER_BANK.iban)}
+        ${row("BIC", TRAUER_BANK.bic)}
+        ${row("Bank", TRAUER_BANK.bank)}
+        ${row("Betrag", amountText)}
+        ${row("Verwendungszweck", order.id)}
+      </div>
+      <p>Sobald das Geld eingegangen ist, melden wir uns. ${callLine}</p>
+      <p>Wenn die Trauerfeier schon sehr bald ist, antworten Sie gern auf diese E-Mail. Dann rufen wir auch vor dem Geldeingang an.</p>
+      <p style="margin-top:24px;">Mit herzlichen Grüßen<br>Ihr Team von MyMusicMoment24</p>
+    </div>`;
+  try {
+    await transporter.sendMail({
+      from: `"MyMusicMoment24" <${smtpUser}>`,
+      to: ["info@mymusicmoment24.de", "dirk.online.services@gmail.com"],
+      replyTo: order.email,
+      subject: `${paid ? "[BEZAHLT]" : "[ÜBERWEISUNG OFFEN]"} Trauerbegleitung: ${order.name} (${order.packageLabel}, ${amountText})`,
+      html: adminHtml,
+    });
+    await transporter.sendMail({
+      from: `"MyMusicMoment24" <${smtpUser}>`,
+      to: order.email,
+      subject: paid ? "Ihre Bestellung bei MyMusicMoment24" : "Ihre Bestellung bei MyMusicMoment24: Angaben zur Überweisung",
+      html: customerHtml,
+    });
+  } catch (mailErr) {
+    console.error("⚠️ Fehler beim Mailversand (Trauerbegleitung):", mailErr.message);
+  }
+}
+
+// Order with payment method "stripe" (returns a Checkout URL) or "ueberweisung" (returns bank details)
+app.post("/api/trauer-bestellung", async (req, res) => {
   try {
     const body = req.body || {};
-    // Honeypot: echte Besucher sehen dieses Feld nicht
-    if (body.website) return res.json({ success: true });
+    if (body.website) return res.json({ success: true }); // honeypot
+    const { order, error } = parseTrauerOrder(body);
+    if (error) return res.status(400).json({ success: false, error });
+    order.id = `TR-${Date.now().toString(36).toUpperCase()}`;
+    order.createdAt = new Date().toISOString();
 
-    const clip = (v, max) => String(v ?? "").trim().slice(0, max);
-    const name = clip(body.name, 120);
-    const phone = clip(body.phone, 40);
-    const email = clip(body.email, 160);
-    const callTime = clip(body.callTime, 200);
-    const funeralDate = clip(body.funeralDate, 60);
-    const message = clip(body.message, 3000);
-    const pkg = TRAUER_PACKAGES[body.package] || TRAUER_PACKAGES.offen;
-
-    if (!name || !phone || body.consent !== true) {
-      return res.status(400).json({ success: false, error: "Bitte Name, Telefonnummer und Einwilligung angeben." });
-    }
-    if (!/^[+\d][\d\s()/-]{5,}$/.test(phone)) {
-      return res.status(400).json({ success: false, error: "Bitte eine gültige Telefonnummer angeben." });
-    }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ success: false, error: "Bitte eine gültige E-Mail-Adresse angeben." });
+    if (body.paymentMethod === "ueberweisung") {
+      order.paymentMethod = "ueberweisung";
+      order.paymentStatus = "offen";
+      saveTrauerOrder(order);
+      console.log(`\n🕯️ [TRAUERBEGLEITUNG ÜBERWEISUNG OFFEN] ${order.id} | ${order.packageLabel}`);
+      await sendTrauerMails(order);
+      return res.json({ success: true, method: "ueberweisung", orderId: order.id, amount: order.amount, bank: TRAUER_BANK });
     }
 
-    const request = {
-      id: `trauer-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      name, phone, email, callTime, funeralDate, package: pkg, message,
+    if (body.paymentMethod !== "stripe") {
+      return res.status(400).json({ success: false, error: "Bitte eine Zahlungsart wählen." });
+    }
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeKey) return res.status(503).json({ success: false, error: "Die Kartenzahlung ist gerade nicht verfügbar. Bitte wählen Sie Überweisung." });
+
+    const stripe = new Stripe(stripeKey);
+    const origin = req.headers.origin || `https://${req.headers.host}`;
+    const metadata = {
+      kind: "trauer",
+      orderId: order.id,
+      name: order.name,
+      phone: order.phone,
+      callTime: order.callTime,
+      funeralDate: order.funeralDate,
+      packageKey: order.packageKey,
     };
-    console.log(`\n🕯️ [NEUE RÜCKRUFANFRAGE TRAUERBEGLEITUNG] ${request.id} | Paket: ${pkg}`);
-
-    // Ablage wie bei B2B (data/ ist nicht im Repo)
-    const dataDir = path.join(__dirname, "data");
-    if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-    const file = path.join(dataDir, "trauer_rueckrufe.json");
-    let list = [];
-    if (fs.existsSync(file)) {
-      try { list = JSON.parse(fs.readFileSync(file, "utf8")); } catch { list = []; }
+    for (let i = 0; i * TRAUER_STRIPE_CHUNK < order.message.length; i++) {
+      metadata[`message_${i}`] = order.message.slice(i * TRAUER_STRIPE_CHUNK, (i + 1) * TRAUER_STRIPE_CHUNK);
     }
-    list.push(request);
-    fs.writeFileSync(file, JSON.stringify(list, null, 2), "utf8");
-
-    const transporter = getMailTransporter();
-    if (transporter) {
-      const smtpUser = process.env.SMTP_USER || "info@mymusicmoment24.de";
-      const e = escapeHtml;
-      const row = (label, value) => `<p style="margin:0 0 6px;"><strong>${label}:</strong> ${value ? e(value) : "–"}</p>`;
-      const adminHtml = `
-        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;">
-          <h2 style="margin:0 0 16px;">Rückrufanfrage Trauerbegleitung</h2>
-          <div style="background:#f5f5f4;border:1px solid #e7e5e4;padding:16px;border-radius:8px;">
-            ${row("Name", name)}
-            ${row("Telefon", phone)}
-            ${row("Erreichbar", callTime)}
-            ${row("E-Mail", email)}
-            ${row("Paket", pkg)}
-            ${row("Datum der Trauerfeier", funeralDate)}
-          </div>
-          ${message ? `<div style="margin-top:16px;white-space:pre-wrap;line-height:1.6;">${e(message)}</div>` : ""}
-          <p style="margin-top:20px;font-size:12px;color:#a8a29e;">Eingegangen am ${new Date().toLocaleString("de-DE")} · ${request.id}</p>
-        </div>`;
-      const customerHtml = `
-        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;line-height:1.6;">
-          <p>Guten Tag ${e(name)},</p>
-          <p>vielen Dank für Ihre Anfrage. Wir haben sie erhalten und rufen Sie unter der angegebenen Nummer zurück${callTime ? ` (gewünschte Zeit: ${e(callTime)})` : ""}.</p>
-          <p>Im Telefonat besprechen wir in Ruhe, was gesagt werden soll, und wann Sie die Aufnahme brauchen.</p>
-          <p>Falls Sie vorher etwas ergänzen möchten, antworten Sie einfach auf diese E-Mail.</p>
-          <p style="margin-top:24px;">Mit herzlichen Grüßen<br>Ihr Team von MyMusicMoment24</p>
-        </div>`;
-      try {
-        await transporter.sendMail({
-          from: `"MyMusicMoment24" <${smtpUser}>`,
-          to: ["info@mymusicmoment24.de", "dirk.online.services@gmail.com"],
-          replyTo: email || undefined,
-          subject: `Rückrufanfrage Trauerbegleitung: ${name} (${pkg})`,
-          html: adminHtml,
-        });
-        if (email) {
-          await transporter.sendMail({
-            from: `"MyMusicMoment24" <${smtpUser}>`,
-            to: email,
-            subject: "Ihre Rückrufanfrage bei MyMusicMoment24",
-            html: customerHtml,
-          });
-        }
-      } catch (mailErr) {
-        console.error("⚠️ Fehler beim Mailversand (Trauer-Rückruf):", mailErr.message);
-      }
-    }
-
-    res.json({ success: true });
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      customer_email: order.email,
+      line_items: [{
+        price_data: {
+          currency: "eur",
+          product_data: {
+            name: `Abschiedsworte für die Trauerfeier, ${order.packageLabel}`,
+            description: "Telefonat, Text von einer Trauerrednerin, gesprochen von unserer Sprecherin, mit ruhiger Musik",
+          },
+          unit_amount: Math.round(Number(order.amount) * 100),
+        },
+        quantity: 1,
+      }],
+      metadata,
+      success_url: `${origin}/trauerbegleitung?trauer_session={CHECKOUT_SESSION_ID}#rueckruf`,
+      cancel_url: `${origin}/trauerbegleitung?trauer_abbruch=1#rueckruf`,
+    });
+    res.json({ success: true, method: "stripe", url: session.url });
   } catch (error) {
-    console.error("Fehler bei Trauer-Rückrufanfrage:", error);
-    res.status(500).json({ success: false, error: "Die Anfrage konnte nicht gesendet werden." });
+    console.error("Fehler bei Trauer-Bestellung:", error);
+    res.status(500).json({ success: false, error: "Die Bestellung konnte nicht gesendet werden." });
+  }
+});
+
+// Stripe return: confirm payment once, then save and send mails
+const trauerConfirming = new Set();
+app.post("/api/trauer-stripe-bestaetigen", async (req, res) => {
+  const sid = String(req.body?.sessionId || "");
+  if (trauerConfirming.has(sid)) return res.json({ success: true, pending: true });
+  trauerConfirming.add(sid);
+  try {
+    const sessionId = String(req.body?.sessionId || "");
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeKey || !sessionId.startsWith("cs_")) return res.status(400).json({ success: false });
+
+    const stripe = new Stripe(stripeKey);
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    const m = session.metadata || {};
+    if (m.kind !== "trauer" || session.payment_status !== "paid") {
+      return res.json({ success: false, status: session.payment_status });
+    }
+    if (readTrauerOrders().some((o) => o.transactionId === session.id)) {
+      return res.json({ success: true, orderId: m.orderId, already: true });
+    }
+    const pkg = TRAUER_PACKAGES[m.packageKey] || { label: m.packageKey, price: session.amount_total / 100 };
+    const message = Object.keys(m).filter((k) => k.startsWith("message_"))
+      .sort((a, b) => Number(a.split("_")[1]) - Number(b.split("_")[1])).map((k) => m[k]).join("");
+    const order = {
+      id: m.orderId,
+      createdAt: new Date().toISOString(),
+      name: m.name, phone: m.phone, callTime: m.callTime, funeralDate: m.funeralDate, message,
+      email: session.customer_details?.email || session.customer_email || "",
+      packageKey: m.packageKey, packageLabel: pkg.label,
+      amount: (session.amount_total / 100).toFixed(2),
+      paymentMethod: "stripe", paymentStatus: "bezahlt", transactionId: session.id,
+    };
+    saveTrauerOrder(order);
+    console.log(`\n🕯️ [TRAUERBEGLEITUNG BEZAHLT] ${order.id} | ${order.packageLabel}`);
+    await sendTrauerMails(order);
+    res.json({ success: true, orderId: order.id });
+  } catch (error) {
+    console.error("Fehler bei Trauer-Stripe-Bestätigung:", error);
+    res.status(500).json({ success: false });
+  } finally {
+    trauerConfirming.delete(sid);
   }
 });
 
