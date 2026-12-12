@@ -12,6 +12,7 @@ import {
 } from "./src/lib/pageMeta.js";
 import { langFromPath, toInternalPath, localizePath, alternatePath } from "./src/lib/i18nRoutes.js";
 import { orderKind, calculatePrice, promoRate } from "./src/lib/pricing.js";
+import { SITE, songOffer, configuratorUrl, OCCASION_IDS, OCCASION_LABELS, OCCASION_LABELS_DE } from "./src/lib/agentOffer.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -61,6 +62,15 @@ const REDIRECT_MAP = {
   "/faq-seite": "/#faq",
   "/ueber-uns-musikservice": "/autor-dirk-schmetzer",
   "/ueber-uns": "/autor-dirk-schmetzer",
+  // Englische Standardpfade, die KI-Agenten erwarten (Startseite verlinkt /about und /terms)
+  "/about": "/autor-dirk-schmetzer",
+  "/about-us": "/autor-dirk-schmetzer",
+  "/terms": "/agb",
+  "/terms-and-conditions": "/agb",
+  "/contact": "/support",
+  "/en/about": "/en/about-dirk-schmetzer",
+  "/en/about-us": "/en/about-dirk-schmetzer",
+  "/en/contact": "/en/support",
   // Zusammengeführte Artikel (16.10.2026)
   "/geburtstagslied-personalisiert": "/personalisierte-geburtstagslieder",
   "/blog/geburtstagslied-personalisiert": "/personalisierte-geburtstagslieder",
@@ -983,6 +993,171 @@ app.post("/api/verify-stripe-session", async (req, res) => {
   }
 });
 
+// ---------------------------------------------------------------------------
+// MCP server (Streamable HTTP, stateless, read-only) + MCP Server Card (SEP-1649)
+// Endpoint: POST /mcp · Card: /.well-known/mcp/server-card.json
+// Tools only return information and links. They never order, pay or send mail.
+// ---------------------------------------------------------------------------
+const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version;
+const MCP_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const MCP_SERVER_INFO = { name: "mymusicmoment24", title: "MyMusicMoment24", version: PKG_VERSION };
+const MCP_INSTRUCTIONS =
+  "MyMusicMoment24 writes and produces personalized songs (German or English) for weddings, birthdays, anniversaries and more. " +
+  "Use get_song_offer for prices and delivery, list_guides for articles, get_order_link to send the user to the configurator. " +
+  "Orders and payment are always completed by the user on the website.";
+
+const MCP_TOOLS = [
+  {
+    name: "get_song_offer",
+    title: "Song offer and prices",
+    description:
+      "Returns the MyMusicMoment24 offer: personalized songs by occasion with prices in EUR, what is included, delivery time, add-ons and contact details.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: () => songOffer(),
+  },
+  {
+    name: "list_guides",
+    title: "Guide articles",
+    description: "Lists the guide articles on mymusicmoment24.de (song ideas by occasion, AI music) with title, URL and summary.",
+    inputSchema: {
+      type: "object",
+      properties: { language: { type: "string", enum: ["de", "en"], description: "Article language, default de" } },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: ({ language } = {}) => {
+      const lang = language === "en" ? "en" : "de";
+      return BLOG_POSTS[lang].map((p) => ({ title: p.title, url: `${SITE}${postUrl(p)}`, description: p.excerpt || p.description || "" }));
+    },
+  },
+  {
+    name: "get_order_link",
+    title: "Order link for an occasion",
+    description:
+      "Returns the link to the song configurator with the occasion preselected. The user enters names and story and pays on the website; this tool does not order.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        occasion: {
+          type: "string",
+          enum: OCCASION_IDS,
+          description: `Occasion: ${OCCASION_IDS.map((id) => `${id} (${OCCASION_LABELS[id]})`).join(", ")}`,
+        },
+        language: { type: "string", enum: ["de", "en"], description: "Website language, default de" },
+      },
+      required: ["occasion"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: ({ occasion, language } = {}) => {
+      if (!OCCASION_IDS.includes(occasion)) throw new Error(`Unknown occasion. Use one of: ${OCCASION_IDS.join(", ")}`);
+      return { occasion, url: configuratorUrl(occasion, language === "en" ? "en" : "de") };
+    },
+  },
+];
+
+const mcpToolList = () => MCP_TOOLS.map(({ run, ...tool }) => tool);
+
+function setMcpCors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id");
+}
+
+function mcpHandle(msg) {
+  const isRequest = msg && typeof msg === "object" && msg.jsonrpc === "2.0" && typeof msg.method === "string";
+  if (!isRequest) return { jsonrpc: "2.0", id: msg?.id ?? null, error: { code: -32600, message: "Invalid Request" } };
+  if (msg.id === undefined || msg.id === null) return null; // notification, e.g. notifications/initialized
+  const ok = (result) => ({ jsonrpc: "2.0", id: msg.id, result });
+  const fail = (code, message) => ({ jsonrpc: "2.0", id: msg.id, error: { code, message } });
+  const params = msg.params || {};
+
+  switch (msg.method) {
+    case "initialize": {
+      const requested = params.protocolVersion;
+      return ok({
+        protocolVersion: MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSIONS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: MCP_SERVER_INFO,
+        instructions: MCP_INSTRUCTIONS,
+      });
+    }
+    case "ping":
+      return ok({});
+    case "tools/list":
+      return ok({ tools: mcpToolList() });
+    case "tools/call": {
+      const tool = MCP_TOOLS.find((t) => t.name === params.name);
+      if (!tool) return fail(-32602, `Unknown tool: ${params.name}`);
+      try {
+        const data = tool.run(params.arguments || {});
+        return ok({
+          content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+          structuredContent: Array.isArray(data) ? { items: data } : data,
+          isError: false,
+        });
+      } catch (err) {
+        return ok({ content: [{ type: "text", text: err.message }], isError: true });
+      }
+    }
+    default:
+      return fail(-32601, `Method not found: ${msg.method}`);
+  }
+}
+
+app.options("/mcp", (req, res) => {
+  setMcpCors(res);
+  res.sendStatus(204);
+});
+
+app.post("/mcp", (req, res) => {
+  setMcpCors(res);
+  const body = req.body;
+  const batch = Array.isArray(body);
+  const replies = (batch ? body : [body]).map(mcpHandle).filter(Boolean);
+  if (replies.length === 0) return res.sendStatus(202);
+  res.json(batch ? replies : replies[0]);
+});
+
+// Kein SSE-Stream und keine Sitzungen: GET/DELETE laut Spezifikation mit 405 ablehnen
+app.all("/mcp", (req, res) => {
+  setMcpCors(res);
+  res.setHeader("Allow", "POST, OPTIONS");
+  res.status(405).json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Method not allowed. Use POST." } });
+});
+
+// Ungültiges JSON an /mcp als JSON-RPC-Fehler beantworten statt mit einer HTML-Seite
+app.use("/mcp", (err, req, res, next) => {
+  if (err?.type !== "entity.parse.failed") return next(err);
+  setMcpCors(res);
+  res.status(400).json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+});
+
+app.get("/.well-known/mcp/server-card.json", (req, res) => {
+  setMcpCors(res);
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.json({
+    version: "1.0",
+    protocolVersion: MCP_PROTOCOL_VERSIONS[0],
+    serverInfo: MCP_SERVER_INFO,
+    name: MCP_SERVER_INFO.name,
+    title: MCP_SERVER_INFO.title,
+    description:
+      "Read-only MCP server for MyMusicMoment24: personalized songs for weddings, birthdays and other occasions. Offer and prices, guide articles and order links.",
+    websiteUrl: `${SITE}/`,
+    iconUrl: `${SITE}/images/logo-icon.png`,
+    documentationUrl: `${SITE}/llms.txt`,
+    endpoint: `${SITE}/mcp`,
+    transport: { type: "streamable-http", endpoint: `${SITE}/mcp` },
+    capabilities: { tools: { listChanged: false } },
+    authentication: { required: false, schemes: [] },
+    instructions: MCP_INSTRUCTIONS,
+    tools: mcpToolList(),
+    contact: { email: CONTACT_EMAIL, url: `${SITE}/support` },
+  });
+});
+
 // Serve public directory with 30-day cache for media
 app.use(express.static(path.join(__dirname, "public"), {
   maxAge: "30d",
@@ -1054,7 +1229,7 @@ const SHELL_TEXT = {
   de: {
     guides: "Ratgeber", moreGuides: "Weitere Ratgeber", by: "Von", updated: "Aktualisiert am",
     cta: "Jetzt persönlichen Song gestalten (19,99 €)", home: "Zur Startseite", legal: "Rechtliches",
-    legalLinks: [["/autor-dirk-schmetzer", "Über uns"], ["/support", "Kontakt"], ["/impressum", "Impressum"], ["/datenschutz", "Datenschutzerklärung"], ["/agb", "AGB"], ["/widerruf", "Widerrufsbelehrung"]],
+    legalLinks: [["/about", "Über uns"], ["/support", "Kontakt"], ["/impressum", "Impressum"], ["/datenschutz", "Datenschutzerklärung"], ["/terms", "AGB"], ["/widerruf", "Widerrufsbelehrung"]],
     contact: "Kontakt", otherLang: ["/en", "English version"],
   },
   en: {
@@ -1069,10 +1244,26 @@ const SHELL_TEXT = {
 function legalLinksHtml(lang) {
   const t = SHELL_TEXT[lang];
   const items = t.legalLinks
-    .map(([p, label]) => `<li><a href="${localizePath(p, lang)}">${escapeHtml(label)}</a></li>`)
+    // /about und /terms sind 301-Kurzpfade (deutsch), nicht übersetzen
+    .map(([p, label]) => `<li><a href="${p === "/about" || p === "/terms" ? p : localizePath(p, lang)}">${escapeHtml(label)}</a></li>`)
     .join("");
   return `<nav aria-label="${t.legal}"><ul>${items}</ul></nav>
           <p>${t.contact}: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> · <a href="tel:${CONTACT_PHONE}">${CONTACT_PHONE_LABEL}</a></p>`;
+}
+
+// Deklaratives WebMCP-Werkzeug (toolname/tooldescription): öffnet den Konfigurator mit Anlass.
+// Steht im statischen HTML, damit Agenten es auch ohne JavaScript finden. Bestellt nichts.
+function songOrderFormHtml(lang) {
+  const de = lang !== "en";
+  const options = OCCASION_IDS
+    .map((id) => `<option value="${id}">${escapeHtml((de ? OCCASION_LABELS_DE : OCCASION_LABELS)[id])}</option>`)
+    .join("");
+  return `<form action="${de ? "/" : "/en"}" method="get" toolname="start_song_order"
+            tooldescription="Opens the MyMusicMoment24 song configurator with the chosen occasion preselected. The user then enters genre, names and story and checks out themselves. Does not place an order.">
+            <label for="anlass">${de ? "Anlass für deinen Song" : "Occasion for your song"}</label>
+            <select id="anlass" name="anlass" required toolparamdescription="Occasion of the song: ${OCCASION_IDS.join(", ")}">${options}</select>
+            <button type="submit">${de ? "Song gestalten" : "Create song"}</button>
+          </form>`;
 }
 
 function renderHomeShell(html, lang = "de") {
@@ -1090,6 +1281,7 @@ function renderHomeShell(html, lang = "de") {
   const included = tr.home.priceIncluded.map((i) => `<li>${escapeHtml(i)}</li>`).join("");
   const seoContent = `
         <section class="max-w-3xl mx-auto px-4 pb-16 text-stone-700 space-y-4">
+          ${songOrderFormHtml(lang)}
           <h2>${escapeHtml(tr.home.occasionsTitle)}</h2><ul>${occasions}</ul>
           <h2>${escapeHtml(tr.home.stepsTitle)}</h2><ol>${steps}</ol>
           <h2>${escapeHtml(tr.home.priceTitle)}</h2><ul>${included}</ul>

@@ -1,12 +1,11 @@
 /**
  * WebMCP: tools for in-browser AI agents (navigator.modelContext).
- * Only registers when the browser offers the API; otherwise does nothing.
+ * Registers on page load when the browser offers the API, and again on "load"
+ * in case an agent or polyfill installs navigator.modelContext a little later.
  * Tools are read-only or navigate inside the site. They never order or pay.
+ * The static HTML also carries a declarative form (toolname="start_song_order"), see server.js.
  */
-import { PRODUCTS } from "../data/products";
-import { translations } from "../i18n/translations";
-
-const SITE = "https://www.mymusicmoment24.de";
+import { songOffer, OCCASION_IDS, OCCASION_LABELS } from "./agentOffer.js";
 
 function textResult(data) {
   return { content: [{ type: "text", text: typeof data === "string" ? data : JSON.stringify(data, null, 2) }] };
@@ -24,57 +23,66 @@ const TOOLS = [
     inputSchema: { type: "object", properties: {} },
     annotations: { readOnlyHint: true },
     async execute() {
-      return textResult({
-        business: "MyMusicMoment24 (DS Online Services, Stuttgart, Germany)",
-        songs: PRODUCTS.filter((p) => p.id !== "urkunde").map((p) => ({
-          id: p.id,
-          title: p.title,
-          priceEUR: p.price,
-          description: p.description,
-        })),
-        includedInPrice: translations.en.home.priceIncluded,
-        delivery: "usually within 24 hours; 12h express on workdays for 9.99 EUR",
-        addOns: [
-          { name: "12h express delivery", priceEUR: 9.99 },
-          { name: "Song certificate (PDF with lyrics and QR code)", priceEUR: 9.99 },
-          { name: "Streaming release (Spotify, Apple Music, YouTube Music, Amazon Music)", priceEUR: 4.99 },
-          { name: "Gift voucher", priceEUR: 19.99 },
-        ],
-        orderUrl: `${SITE}/#konfigurator`,
-        contact: { email: "info@mymusicmoment24.de", phone: "+49 1590 6122744" },
-        languages: ["de", "en"],
-      });
+      return textResult(songOffer());
     },
   },
   {
     name: "open_song_configurator",
     description:
-      "Opens the song configurator on mymusicmoment24.de so the user can enter occasion, genre, names and story. Does not place an order.",
-    inputSchema: { type: "object", properties: {} },
-    async execute() {
+      "Opens the song configurator on mymusicmoment24.de, optionally with the occasion preselected, so the user can enter genre, names and story. Does not place an order.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        occasion: {
+          type: "string",
+          enum: OCCASION_IDS,
+          description: `Occasion to preselect: ${OCCASION_IDS.map((id) => `${id} (${OCCASION_LABELS[id]})`).join(", ")}`,
+        },
+      },
+    },
+    async execute({ occasion } = {}) {
       const home = isEnglish() ? "/en" : "/";
       const el = document.getElementById("konfigurator");
       if (el) {
         el.scrollIntoView({ behavior: "smooth" });
+        if (OCCASION_IDS.includes(occasion)) {
+          window.dispatchEvent(new CustomEvent("preselect-occasion", { detail: { occasion } }));
+        }
       } else {
-        window.location.assign(`${home}#konfigurator`);
+        const query = OCCASION_IDS.includes(occasion) ? `?anlass=${occasion}` : "";
+        window.location.assign(`${home}${query}#konfigurator`);
       }
       return textResult("Song configurator opened. The user fills in the details and checks out themselves.");
     },
   },
 ];
 
-export function registerWebMcpTools() {
-  if (typeof navigator === "undefined") return;
+let registered = false;
+
+function tryRegister() {
+  if (registered || typeof navigator === "undefined") return;
   const mc = navigator.modelContext;
   if (!mc) return;
   try {
     if (typeof mc.registerTool === "function") {
       TOOLS.forEach((tool) => mc.registerTool(tool));
+      registered = true;
     } else if (typeof mc.provideContext === "function") {
       mc.provideContext({ tools: TOOLS });
+      registered = true;
     }
   } catch (err) {
     console.warn("WebMCP registration failed:", err);
+  }
+}
+
+export function registerWebMcpTools() {
+  if (typeof window === "undefined") return;
+  tryRegister();
+  if (registered) return;
+  if (document.readyState === "complete") {
+    setTimeout(tryRegister, 0);
+  } else {
+    window.addEventListener("load", tryRegister, { once: true });
   }
 }
