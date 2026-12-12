@@ -87,6 +87,10 @@ const OCCASIONS = [
 
 const FAQ = [
   {
+    q: "Was ist, wenn die Aufnahme etwas länger oder kürzer wird?",
+    a: "Die Minuten sind ein Richtwert. Eine Aufnahme mit ca. 10 Minuten kann auch 9 oder knapp 11 Minuten dauern, je nachdem, wie viel Sie uns erzählen. Sie zahlen immer den Festpreis Ihres Pakets, auch wenn es etwas länger wird. Merken wir im Telefonat, dass Sie deutlich mehr erzählen möchten, als in Ihr Paket passt, sagen wir es Ihnen vorher. Ob Sie dann eine andere Länge wählen, entscheiden Sie.",
+  },
+  {
     q: "Wann und wie bezahle ich?",
     a: "Bei der Bestellung, per Kreditkarte, Online-Zahlung über Stripe oder Überweisung. Danach rufen wir Sie zur gewünschten Zeit an. Bei Überweisung melden wir uns nach dem Geldeingang. Ist die Trauerfeier sehr bald, antworten Sie auf unsere E-Mail, dann rufen wir früher an.",
   },
@@ -293,13 +297,17 @@ export default function TrauerPage({ onBackToHome }) {
         <p className="mt-3 text-center text-stone-600">
           Festpreis. Telefonat, Text, Sprecheraufnahme und Musik sind immer enthalten.
         </p>
+        <p className="mt-2 max-w-2xl mx-auto text-center text-sm text-stone-500 leading-relaxed">
+          Die Minuten sind ein Richtwert für die Länge der Aufnahme. Wird sie etwas länger, zum Beispiel 10 Minuten und
+          30 Sekunden, zahlen Sie trotzdem nur Ihr Paket. Nachzahlen müssen Sie nie.
+        </p>
         <div className="mt-10 grid sm:grid-cols-3 gap-4">
           {PACKAGES.map(({ minutes, price, note, featured }) => (
             <a
               key={minutes}
               href="#rueckruf"
               onClick={choosePackage(minutes)}
-              aria-label={`Rund ${minutes} Minuten für ${price} wählen`}
+              aria-label={`Ca. ${minutes} Minuten für ${price} wählen`}
               className={`group rounded-2xl p-7 flex flex-col cursor-pointer transition duration-200 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-300 ${
                 featured
                   ? "bg-stone-900 text-white border border-stone-900 hover:bg-stone-800"
@@ -307,7 +315,7 @@ export default function TrauerPage({ onBackToHome }) {
               } ${form.package === String(minutes) ? (featured ? "ring-4 ring-stone-400" : "ring-4 ring-stone-300") : ""}`}
             >
               <p className={`text-sm ${featured ? "text-stone-300" : "text-stone-500"}`}>Aufnahme mit</p>
-              <p className="mt-1 text-2xl font-semibold">rund {minutes} Minuten</p>
+              <p className="mt-1 text-2xl font-semibold">ca. {minutes} Minuten</p>
               <p className="mt-4 text-4xl font-bold">{price}</p>
               <p className={`mt-1 text-xs ${featured ? "text-stone-400" : "text-stone-500"}`}>gemäß § 19 UStG ohne Umsatzsteuer</p>
               <p className={`mt-4 text-sm leading-relaxed ${featured ? "text-stone-300" : "text-stone-600"}`}>{note}</p>
@@ -466,7 +474,7 @@ export default function TrauerPage({ onBackToHome }) {
                 <select required value={form.package} onChange={update("package")} className={inputClass}>
                   <option value="" disabled>Bitte wählen</option>
                   {PACKAGES.map(({ minutes, price }) => (
-                    <option key={minutes} value={String(minutes)}>{`rund ${minutes} Minuten (${price})`}</option>
+                    <option key={minutes} value={String(minutes)}>{`ca. ${minutes} Minuten (${price})`}</option>
                   ))}
                 </select>
               </label>
