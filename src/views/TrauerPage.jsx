@@ -524,8 +524,9 @@ export default function TrauerPage({ onBackToHome }) {
                 <span>
                   Ich stimme den <a href="/agb" className="underline">AGB</a> und der{" "}
                   <a href="/datenschutz" className="underline">Datenschutzerklärung</a> zu und bin einverstanden, dass
-                  meine Angaben für die Bestellung und den Rückruf verwendet werden. Mir ist bekannt, dass das
-                  Widerrufsrecht bei individueller Anfertigung erlischt. *
+                  meine Angaben für die Bestellung und den Rückruf verwendet werden. Ich verlange ausdrücklich, dass Sie
+                  vor Ablauf der <a href="/widerruf" className="underline">Widerrufsfrist</a> mit der Ausführung beginnen,
+                  und weiß, dass mein Widerrufsrecht erlischt, sobald die Leistung vollständig erbracht ist. *
                 </span>
               </label>
               {status.state === "error" && (

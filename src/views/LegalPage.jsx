@@ -472,7 +472,7 @@ function TermsDe() {
           <Scale className="w-5 h-5 text-amber-600" /> § 1 Geltungsbereich &amp; Anbieter
         </h2>
         <p>
-          (1) Diese Allgemeinen Geschäftsbedingungen (AGB) gelten für alle Verträge über die Erstellung und Lieferung personalisierter Musikstücke, Gutscheine und damit zusammenhängender digitaler Dienstleistungen, die über die Website <strong>mymusicmoment24.de</strong> zwischen der
+          (1) Diese Allgemeinen Geschäftsbedingungen (AGB) gelten für alle Verträge über die Erstellung und Lieferung personalisierter Musikstücke, gesprochener Abschiedsworte für Trauerfeiern (Trauerbegleitung), Gutscheine und damit zusammenhängender digitaler Dienstleistungen, die über die Website <strong>mymusicmoment24.de</strong> zwischen der
         </p>
         <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 text-xs my-2">
           <p className="font-semibold text-stone-900">DS Online Services</p>
@@ -508,12 +508,31 @@ function TermsDe() {
       </section>
 
       <section className={card}>
+        <h2 className="text-xl font-bold text-stone-900">§ 2a Besondere Bestimmungen für die Trauerbegleitung</h2>
+        <p>
+          (1) <strong>Leistung:</strong> Bei der Trauerbegleitung erstellt der Anbieter gesprochene Abschiedsworte zum Abspielen bei einer Trauerfeier, Urnenbeisetzung, Abschiednahme oder Gedenkfeier. Die Leistung umfasst ein persönliches Telefonat mit dem Kunden, einen Text, den eine Trauerrednerin auf Grundlage dieses Gesprächs schreibt (oder die Durchsicht eines vom Kunden gelieferten Textes), das Einsprechen durch eine Sprecherin mit menschlicher Stimme ohne KI-Stimme sowie die Hinterlegung mit ruhiger Musik. Die Länge richtet sich nach dem gewählten Paket (ca. 10, 15 oder 20 Minuten). Die Minutenangaben sind Richtwerte; geringe Abweichungen nach oben oder unten sind möglich und ändern den vereinbarten Festpreis nicht.
+        </p>
+        <p>
+          (2) <strong>Ablauf:</strong> Nach Eingang der Zahlung ruft der Anbieter den Kunden zu der von ihm gewünschten Zeit an. Bei Zahlung per Überweisung erfolgt der Anruf nach Gutschrift des Betrags. Der Kunde erhält den Text vorab zur Ansicht; Änderungswünsche werden vor der Aufnahme berücksichtigt. Eingesprochen wird erst, wenn der Kunde den Text freigegeben hat. Der Kunde kann die Aufnahme anhören, bevor sie mit Musik hinterlegt wird.
+        </p>
+        <p>
+          (3) <strong>Lieferung und Termin:</strong> Die fertige Aufnahme wird als Audiodatei per E-Mail geliefert. Der Kunde teilt das Datum der Trauerfeier im Telefonat mit; der Anbieter richtet sich nach diesem Termin. Verzögerungen, die auf einer späten Freigabe des Textes oder fehlenden Angaben des Kunden beruhen, gehen nicht zu Lasten des Anbieters.
+        </p>
+        <p>
+          (4) <strong>Nutzung:</strong> Der Kunde darf die Aufnahme bei der Trauerfeier und den in Absatz 1 genannten Anlässen abspielen oder durch den Bestatter oder die Friedhofsverwaltung abspielen lassen sowie privat aufbewahren und im Familien- und Freundeskreis weitergeben. Im Übrigen gilt § 7.
+        </p>
+        <p>
+          (5) <strong>Vertraulichkeit:</strong> Angaben über die verstorbene Person und die Familie behandelt der Anbieter vertraulich und verwendet sie nur zur Erstellung der Aufnahme.
+        </p>
+      </section>
+
+      <section className={card}>
         <h2 className="text-xl font-bold text-stone-900">§ 3 Vertragsschluss</h2>
         <p>
           (1) Die Präsentation der Produkte und Dienstleistungen auf der Website stellt kein rechtlich bindendes Angebot, sondern eine unverbindliche Aufforderung zur Bestellung dar.
         </p>
         <p>
-          (2) Durch Durchlaufen des Konfigurators, Ausfüllen der erforderlichen Angaben, Akzeptieren der Vertragsbedingungen und Anklicken des abschließenden Zahlungs-Buttons im Checkout (z. B. via PayPal oder Kreditkarte) gibt der Kunde ein verbindliches Angebot zum Abschluss eines Vertrages ab.
+          (2) Durch Durchlaufen des Konfigurators, Ausfüllen der erforderlichen Angaben, Akzeptieren der Vertragsbedingungen und Anklicken des abschließenden Zahlungs-Buttons im Checkout (z. B. via PayPal oder Kreditkarte) gibt der Kunde ein verbindliches Angebot zum Abschluss eines Vertrages ab. Bei der Trauerbegleitung gibt der Kunde sein Angebot ab, indem er das Bestellformular ausfüllt und auf „Weiter zur Zahlung“ oder „Zahlungspflichtig bestellen“ klickt.
         </p>
         <p>
           (3) Der Vertrag kommt zustande, sobald der Anbieter das Angebot des Kunden durch eine Bestellbestätigung per E-Mail annimmt oder unmittelbar mit der Ausführung des Auftrags beginnt.
@@ -542,7 +561,7 @@ function TermsDe() {
           (2) <strong>Hinweis zur Umsatzsteuer:</strong> Gemäß § 19 UStG (Besteuerung der Kleinunternehmer) wird keine Umsatzsteuer erhoben und folglich nicht gesondert ausgewiesen.
         </p>
         <p>
-          (3) Dem Kunden stehen die im Checkout-Prozess angegebenen Zahlungsmethoden zur Verfügung (insbesondere PayPal, Kreditkarte, Debitkarte, Apple Pay, Google Pay). Die Vergütung ist mit Vertragsschluss im Voraus fällig.
+          (3) Dem Kunden stehen die im Checkout-Prozess angegebenen Zahlungsmethoden zur Verfügung (insbesondere PayPal, Kreditkarte, Debitkarte, Apple Pay, Google Pay sowie Überweisung). Bei der Trauerbegleitung stehen Kreditkarte und Online-Zahlung über Stripe sowie Überweisung zur Verfügung. Die Vergütung ist mit Vertragsschluss im Voraus fällig.
         </p>
         <p>
           (4) Etwaige Aktions- oder Rabattcodes sind vor Abschluss des Bezahlvorgangs im dafür vorgesehenen Feld einzugeben. Ein nachträgliches Verrechnen nach Zahlungsabschluss ist nicht möglich.
@@ -582,6 +601,9 @@ function TermsDe() {
         <h2 className="text-xl font-bold text-stone-900">§ 8 Widerrufsrecht</h2>
         <p>
           Verbrauchern steht grundsätzlich ein gesetzliches Widerrufsrecht zu. Wir weisen jedoch ausdrücklich darauf hin, dass das Widerrufsrecht gemäß § 312g Abs. 2 Nr. 1 BGB <strong>nicht besteht</strong> bei Verträgen zur Lieferung von Waren oder digitalen Inhalten, die nach Kundenspezifikation angefertigt werden oder eindeutig auf die persönlichen Bedürfnisse zugeschnitten sind (wie es bei unseren personalisierten Songs der Fall ist).
+        </p>
+        <p>
+          <strong>Trauerbegleitung:</strong> Bei der Trauerbegleitung handelt es sich um eine Dienstleistung. Verbrauchern steht hierfür ein Widerrufsrecht von 14 Tagen zu. Wünscht der Kunde, dass der Anbieter vor Ablauf der Widerrufsfrist mit der Ausführung beginnt (zum Beispiel mit dem Telefonat), muss er dies bei der Bestellung ausdrücklich verlangen. Das Widerrufsrecht erlischt, sobald die Dienstleistung vollständig erbracht ist. Widerruft der Kunde nach Beginn der Ausführung, hat er einen Betrag zu zahlen, der dem Anteil der bis dahin erbrachten Leistungen entspricht.
         </p>
         <p>
           Ausführliche Informationen hierzu sowie zu den Ausnahmen (z. B. bei nicht eingelösten Geschenkgutscheinen) entnehmen Sie bitte unserer separaten <a href="/widerruf" className="text-amber-700 underline font-medium">Widerrufsbelehrung</a>.
@@ -629,7 +651,7 @@ function WithdrawalDe() {
             Da jeder Song bei MyMusicMoment24 ein individuelles Einzelstück ist, das exakt nach deinen persönlichen Geschichten, Namen, Anlässen und Wünschen komponiert und produziert wird, <strong>erlischt bzw. besteht kein Widerrufsrecht</strong>, sobald wir nach deiner Textfreigabe mit der individuellen Musikproduktion begonnen haben.
           </p>
           <p className="text-xs sm:text-sm leading-relaxed text-amber-900 font-medium">
-            Für noch nicht eingelöste Wertgutscheine gilt hingegen das reguläre 14-tägige Widerrufsrecht nach folgender Belehrung:
+            Für noch nicht eingelöste Wertgutscheine und für die Trauerbegleitung (gesprochene Abschiedsworte) gilt hingegen das reguläre 14-tägige Widerrufsrecht nach folgender Belehrung:
           </p>
         </div>
       </section>
@@ -671,6 +693,9 @@ function WithdrawalDe() {
             <h3 className="font-bold text-stone-900 mb-1">Folgen des Widerrufs</h3>
             <p>
               Wenn Sie diesen Vertrag widerrufen, haben wir Ihnen alle Zahlungen, die wir von Ihnen erhalten haben, unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an dem die Mitteilung über Ihren Widerruf dieses Vertrags bei uns eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das Sie bei der ursprünglichen Transaktion eingesetzt haben, es sei denn, mit Ihnen wurde ausdrücklich etwas anderes vereinbart; in keinem Fall werden Ihnen wegen dieser Rückzahlung Entgelte berechnet.
+            </p>
+            <p>
+              Haben Sie verlangt, dass die Dienstleistung während der Widerrufsfrist beginnen soll, so haben Sie uns einen angemessenen Betrag zu zahlen, der dem Anteil der bis zu dem Zeitpunkt, zu dem Sie uns von der Ausübung des Widerrufsrechts hinsichtlich dieses Vertrags unterrichten, bereits erbrachten Dienstleistungen im Vergleich zum Gesamtumfang der im Vertrag vorgesehenen Dienstleistungen entspricht.
             </p>
           </div>
         </div>
