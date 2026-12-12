@@ -9,6 +9,7 @@ import YouTubeShowcase from "../components/YouTubeShowcase";
 import SchemaJsonLd from "../components/SchemaJsonLd";
 import PaymentBadges from "../components/PaymentBadges";
 import LanguageSwitcher from "../components/LanguageSwitcher";
+import WebMcpOrderForm from "../components/WebMcpOrderForm";
 import { useLanguage } from "../context/LanguageContext";
 import PromoTeaser, { rememberPromoCode } from "../components/PromoTeaser";
 import { activePromo, PRICES, calculatePrice } from "../lib/pricing";
@@ -937,6 +938,11 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                 </li>
               </ul>
             </div>
+          </div>
+
+          {/* Quick start (also the declarative WebMCP tool "start_song_order") */}
+          <div className="py-6 border-b border-slate-900">
+            <WebMcpOrderForm language={language} onSelectOccasion={handleSelectOccasion} />
           </div>
 
           {/* Bottom Bar: Copyright & Payment */}
