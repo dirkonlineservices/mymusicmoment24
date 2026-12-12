@@ -1010,7 +1010,7 @@ function loadBlogPosts(dir, lang) {
       const slug = data.slug || file.replace(/\.md$/, "");
       // Doppelte H1 am Anfang entfernen (wird separat ausgegeben)
       const body = content.replace(/^\s*#\s+[^\r\n]+\r?\n+/, "");
-      return { ...data, slug, lang, key: lang === "en" ? data.deSlug || slug : slug, html: marked.parse(body) };
+      return { ...data, slug, lang, key: lang === "en" ? data.deSlug || slug : slug, markdown: body, html: marked.parse(body) };
     });
 }
 
@@ -1046,18 +1046,22 @@ function blogLinksHtml(lang) {
 }
 
 // Feste Texte der statischen Shells
+const CONTACT_EMAIL = "info@mymusicmoment24.de";
+const CONTACT_PHONE = "+4915906122744";
+const CONTACT_PHONE_LABEL = "+49 1590 6122744";
+
 const SHELL_TEXT = {
   de: {
     guides: "Ratgeber", moreGuides: "Weitere Ratgeber", by: "Von", updated: "Aktualisiert am",
     cta: "Jetzt persönlichen Song gestalten (19,99 €)", home: "Zur Startseite", legal: "Rechtliches",
-    legalLinks: [["/impressum", "Impressum"], ["/datenschutz", "Datenschutzerklärung"], ["/agb", "AGB"], ["/widerruf", "Widerrufsbelehrung"]],
-    otherLang: ["/en", "English version"],
+    legalLinks: [["/autor-dirk-schmetzer", "Über uns"], ["/support", "Kontakt"], ["/impressum", "Impressum"], ["/datenschutz", "Datenschutzerklärung"], ["/agb", "AGB"], ["/widerruf", "Widerrufsbelehrung"]],
+    contact: "Kontakt", otherLang: ["/en", "English version"],
   },
   en: {
     guides: "Guides", moreGuides: "More guides", by: "By", updated: "updated on",
     cta: "Create your personal song now (€19.99)", home: "Back to homepage", legal: "Legal",
-    legalLinks: [["/impressum", "Legal Notice"], ["/datenschutz", "Privacy Policy"], ["/agb", "Terms and Conditions"], ["/widerruf", "Right of Withdrawal"]],
-    otherLang: ["/", "Deutsche Version"],
+    legalLinks: [["/autor-dirk-schmetzer", "About us"], ["/support", "Contact"], ["/impressum", "Legal Notice"], ["/datenschutz", "Privacy Policy"], ["/agb", "Terms and Conditions"], ["/widerruf", "Right of Withdrawal"]],
+    contact: "Contact", otherLang: ["/", "Deutsche Version"],
   },
 };
 
@@ -1067,7 +1071,8 @@ function legalLinksHtml(lang) {
   const items = t.legalLinks
     .map(([p, label]) => `<li><a href="${localizePath(p, lang)}">${escapeHtml(label)}</a></li>`)
     .join("");
-  return `<nav aria-label="${t.legal}"><ul>${items}</ul></nav>`;
+  return `<nav aria-label="${t.legal}"><ul>${items}</ul></nav>
+          <p>${t.contact}: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> · <a href="tel:${CONTACT_PHONE}">${CONTACT_PHONE_LABEL}</a></p>`;
 }
 
 function renderHomeShell(html, lang = "de") {
@@ -1127,6 +1132,7 @@ function renderBlogShell(html, post) {
 // Wird beim ersten Seitenaufruf geladen und gecacht. KEIN top-level await: Hostinger
 // (LiteSpeed lsnode) lädt server.js per require(), das bricht bei top-level await ab.
 let ssrRenderPage = null;
+let ssrBuildSchema = null;
 let ssrLoading = null;
 const ssrEntry = path.join(__dirname, "dist-ssr", "entry-server.js");
 
@@ -1134,7 +1140,10 @@ function loadSsrRenderer() {
   if (!ssrLoading) {
     ssrLoading = fs.existsSync(ssrEntry)
       ? import(pathToFileURL(ssrEntry).href)
-          .then((mod) => { ssrRenderPage = mod.renderPage; })
+          .then((mod) => {
+            ssrRenderPage = mod.renderPage;
+            ssrBuildSchema = mod.buildSchemaGraph || null;
+          })
           .catch((err) => console.error("⚠️ SSR-Bundle konnte nicht geladen werden:", err.message))
       : Promise.resolve();
   }
@@ -1205,6 +1214,77 @@ function hreflangLinks(meta) {
   ].join("");
 }
 
+const STREAMING_PATHS = new Set(["/streaming", "/spotify", "/streaming-release"]);
+
+// Strukturierte Daten (JSON-LD) direkt ins HTML, damit KI-Crawler ohne JavaScript sie lesen.
+// Gleiche Daten wie im Browser (SchemaJsonLd.jsx); die App ersetzt das Script per id.
+function injectJsonLd(html, { type, blogPost, lang }) {
+  if (!ssrBuildSchema) return html;
+  let json;
+  try {
+    json = JSON.stringify(ssrBuildSchema({ type, blogPost, isEn: lang === "en" }));
+  } catch (err) {
+    console.error("⚠️ JSON-LD konnte nicht erzeugt werden:", err.message);
+    return html;
+  }
+  // "<" escapen, damit Texte das Script-Tag nicht beenden können
+  const tag = `<script type="application/ld+json" id="mmm24-json-ld">${json.replace(/</g, "\\u003c")}</script>`;
+  return html.replace("</head>", () => `    ${tag}\n  </head>`);
+}
+
+// Markdown-Fassung für KI-Agenten (Accept: text/markdown): Startseite und Ratgeber
+function homeMarkdown(lang) {
+  const tr = translations[lang];
+  const t = SHELL_TEXT[lang];
+  const abs = (p) => `${SITE_URL}${localizePath(p, lang)}`;
+  const lines = [
+    `# MyMusicMoment24: ${tr.home.heroTitle} ${tr.home.heroTitleHighlight}`,
+    "",
+    tr.home.heroText,
+    "",
+    `## ${tr.home.occasionsTitle}`,
+    ...Object.values(tr.home.occasions).map((o) => `- **${o.label}:** ${o.desc}`),
+    "",
+    `## ${tr.home.stepsTitle}`,
+    ...tr.home.steps.map((st, i) => `${i + 1}. **${st.title}:** ${st.desc}`),
+    "",
+    `## ${tr.home.priceTitle}`,
+    ...tr.home.priceIncluded.map((i) => `- ${i}`),
+    "",
+    `[${t.cta}](${abs("/#konfigurator")})`,
+    "",
+    `## ${tr.faq.title}`,
+    ...(tr.faq.items || []).flatMap((item) => [`### ${item.q}`, item.a, ""]),
+    `## ${t.guides}`,
+    ...BLOG_POSTS[lang].map((p) => `- [${p.title}](${SITE_URL}${postUrl(p)})`),
+    "",
+    `## ${t.legal}`,
+    ...t.legalLinks.map(([p, label]) => `- [${label}](${abs(p)})`),
+    "",
+    `${t.contact}: ${CONTACT_EMAIL} · ${CONTACT_PHONE_LABEL}`,
+  ];
+  return lines.join("\n") + "\n";
+}
+
+function blogMarkdown(post) {
+  const t = SHELL_TEXT[post.lang];
+  const date = post.dateModified || post.date;
+  return [
+    `# ${post.title}`,
+    "",
+    post.author ? `${t.by} ${post.author}${date ? ` · ${t.updated} ${date}` : ""}` : "",
+    "",
+    post.markdown.trim(),
+    "",
+    `[${t.cta}](${SITE_URL}${localizePath("/#konfigurator", post.lang)})`,
+    "",
+  ].join("\n");
+}
+
+function wantsMarkdown(req) {
+  return req.accepts(["text/html", "text/markdown"]) === "text/markdown";
+}
+
 function serveHtmlWithCanonical(req, res, htmlPath) {
   if (!fs.existsSync(htmlPath)) {
     return res.status(404).send("Build or index.html not found. Please run 'npm run build' first.");
@@ -1216,6 +1296,20 @@ function serveHtmlWithCanonical(req, res, htmlPath) {
   const internalPath = toInternalPath(cleanPath);
 
   const post = findBlogPost(cleanPath, lang);
+
+  // RFC 8288 Link-Header: llms.txt und (wo vorhanden) die Markdown-Fassung
+  const hasMarkdown = Boolean(post) || internalPath === "/";
+  const links = [`<${SITE_URL}/llms.txt>; rel="describedby"; type="text/plain"`];
+  if (hasMarkdown) links.push(`<${SITE_URL}${cleanPath}>; rel="alternate"; type="text/markdown"`);
+  res.setHeader("Link", links.join(", "));
+  res.vary("Accept");
+
+  if (hasMarkdown && wantsMarkdown(req)) {
+    res.setHeader("Cache-Control", "no-cache, must-revalidate");
+    res.type("text/markdown; charset=utf-8");
+    return res.send(post ? blogMarkdown(post) : homeMarkdown(lang));
+  }
+
   let meta;
   let status = 200;
 
@@ -1234,6 +1328,10 @@ function serveHtmlWithCanonical(req, res, htmlPath) {
   }
 
   html = setMeta(html, meta, lang);
+  if (status === 200) {
+    const schemaType = post ? "blog" : internalPath === "/" ? "home" : STREAMING_PATHS.has(internalPath) ? "streaming" : "page";
+    html = injectJsonLd(html, { type: schemaType, blogPost: post || null, lang });
+  }
   res.setHeader("Cache-Control", "no-cache, must-revalidate");
   res.status(status).send(html);
 }

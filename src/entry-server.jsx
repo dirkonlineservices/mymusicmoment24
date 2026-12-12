@@ -12,6 +12,9 @@ import AuthorPage from "./views/AuthorPage";
 import StreamingReleasePage from "./views/StreamingReleasePage";
 import ChristmasDealPage from "./views/ChristmasDealPage";
 
+// JSON-LD for the delivered HTML (server.js injects it into <head>)
+export { buildSchemaGraph } from "./components/SchemaJsonLd";
+
 const noop = () => {};
 
 const PAGES = {

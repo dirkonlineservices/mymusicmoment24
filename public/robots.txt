@@ -1,4 +1,6 @@
 User-agent: *
+# Content Signals (contentsignals.org): search and AI answers may use the content, AI training may not
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 
 # Generative Engine Optimization (GEO) & AI Search Agents

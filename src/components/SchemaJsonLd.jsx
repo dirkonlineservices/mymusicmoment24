@@ -139,11 +139,13 @@ function createProductSchema(prod) {
   };
 }
 
-export default function SchemaJsonLd({ type = "home", blogPost = null }) {
-  const { language } = useLanguage();
-  const isEn = language === "en";
-
-  useEffect(() => {
+/**
+ * Builds the full JSON-LD graph for a page. Pure function: used by the component
+ * in the browser and by server.js (via the SSR bundle), so crawlers without
+ * JavaScript get the same structured data in the delivered HTML.
+ * type: "home" | "blog" | "streaming" | "page" (organization only)
+ */
+export function buildSchemaGraph({ type = "home", blogPost = null, isEn = false } = {}) {
     const schemaItems = [];
 
     // 1. Organization & LocalBusiness Schema (Always Present)
@@ -199,13 +201,33 @@ export default function SchemaJsonLd({ type = "home", blogPost = null }) {
           "https://www.youtube.com/@MyMusicMoment24",
         ],
       },
+      // External profiles of the same business (agents use these to confirm the entity)
       sameAs: [
         "https://www.youtube.com/@MyMusicMoment24",
-        "https://www.mymusicmoment24.de/autor-dirk-schmetzer",
+        "https://www.instagram.com/mymusicmoment24/",
+        "https://www.tiktok.com/@mymusicmoment24",
+        "https://www.facebook.com/456377284235858",
       ],
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: "info@mymusicmoment24.de",
+        telephone: "+49-1590-6122744",
+        availableLanguage: ["German", "English"],
+      },
     };
 
     schemaItems.push(organizationSchema);
+
+    // WebSite node: names the site and its publisher for agents and search engines
+    schemaItems.push({
+      "@type": "WebSite",
+      "@id": "https://www.mymusicmoment24.de/#website",
+      url: isEn ? "https://www.mymusicmoment24.de/en" : "https://www.mymusicmoment24.de/",
+      name: "MyMusicMoment24",
+      inLanguage: isEn ? "en" : "de",
+      publisher: { "@id": "https://www.mymusicmoment24.de/#organization" },
+    });
 
     // 2. All Individual Catalog Products (Resolves Google Merchant Center missing prices & availability)
     // Nur einzeln kaufbare Produkte; Zusatzoptionen (Express, Song-Urkunde) gibt es nur im Konfigurator
@@ -264,7 +286,11 @@ export default function SchemaJsonLd({ type = "home", blogPost = null }) {
         headline: blogPost.title,
         inLanguage: blogPost.lang === "en" ? "en" : "de",
         description: blogPost.excerpt,
-        image: blogPost.image || "https://www.mymusicmoment24.de/images/hochzeit.jpg",
+        image: (() => {
+          const img = blogPost.image || blogPost.coverImage;
+          if (!img) return "https://www.mymusicmoment24.de/images/hochzeit.jpg";
+          return img.startsWith("http") ? img : `https://www.mymusicmoment24.de${img}`;
+        })(),
         author: {
           "@type": "Person",
           "@id": "https://www.mymusicmoment24.de/autor-dirk-schmetzer#person",
@@ -310,7 +336,19 @@ export default function SchemaJsonLd({ type = "home", blogPost = null }) {
       if (streamingProd) schemaItems.push(createProductSchema(streamingProd));
     }
 
-    // Insert into DOM head as @graph (Google recommended)
+    return {
+      "@context": "https://schema.org",
+      "@graph": schemaItems,
+    };
+}
+
+export default function SchemaJsonLd({ type = "home", blogPost = null }) {
+  const { language } = useLanguage();
+  const isEn = language === "en";
+
+  useEffect(() => {
+    // Insert into DOM head as @graph (Google recommended).
+    // server.js already writes a script with this id; it is replaced here, not duplicated.
     const scriptId = "mmm24-json-ld";
     let existingScript = document.getElementById(scriptId);
     if (!existingScript) {
@@ -319,10 +357,7 @@ export default function SchemaJsonLd({ type = "home", blogPost = null }) {
       existingScript.type = "application/ld+json";
       document.head.appendChild(existingScript);
     }
-    existingScript.text = JSON.stringify({
-      "@context": "https://schema.org",
-      "@graph": schemaItems,
-    });
+    existingScript.text = JSON.stringify(buildSchemaGraph({ type, blogPost, isEn }));
 
     return () => {
       const script = document.getElementById(scriptId);
