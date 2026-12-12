@@ -47,3 +47,9 @@
 - [Häufige Fragen (FAQ)](https://www.mymusicmoment24.de/#faq): Antworten zu Lieferzeit, Nutzungsrechten, Korrekturschleifen und Formaten.
 - [Über Dirk Schmetzer](https://www.mymusicmoment24.de/autor-dirk-schmetzer): Gründer, Musikproduzent und Inhaber von DS Online Services in Stuttgart.
 - [B2B Kooperationen](https://www.mymusicmoment24.de/b2b): Firmenhymnen, Podcast-Intros, Event-Songs und gewerbliche Kooperationsanfragen.
+
+## Für KI-Agenten
+
+- [MCP-Server](https://www.mymusicmoment24.de/mcp): Streamable HTTP, nur lesend, ohne Anmeldung. Werkzeuge: get_song_offer, list_guides, get_order_link.
+- [MCP Server Card](https://www.mymusicmoment24.de/.well-known/mcp/server-card.json): Name, Version, Endpunkt und Fähigkeiten des MCP-Servers.
+- [Bestell-Link mit Anlass](https://www.mymusicmoment24.de/?anlass=geburtstag#konfigurator): Öffnet den Konfigurator mit vorgewähltem Anlass (hochzeit, geburtstag, weihnachten, familie, liebe, party).

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   Music, Sparkles, Heart, Star, ShieldCheck, Clock, Headphones, Gift, Play, Check,
   ArrowRight, ChevronRight, FileText, Menu, X, ExternalLink, PartyPopper, Cake
@@ -123,6 +123,16 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
     window.dispatchEvent(new CustomEvent("preselect-occasion", { detail: { occasion } }));
   };
 
+  // ?anlass=hochzeit (declarative WebMCP form "start_song_order" in the static HTML, agent links)
+  useEffect(() => {
+    const occasion = new URLSearchParams(window.location.search).get("anlass");
+    if (occasion) handleSelectOccasion(occasion);
+  }, []);
+
+  // English paths /about and /terms (301 to the German pages) so agents recognise them
+  const aboutHref = language === "en" ? lp("/autor-dirk-schmetzer") : "/about";
+  const legalHref = (type) => (language !== "en" && type === "agb" ? "/terms" : lp(`/${type}`));
+
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
@@ -189,7 +199,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
               {t("nav.guide")}
             </a>
             <a
-              href={lp("/autor-dirk-schmetzer")}
+              href={aboutHref}
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                 e.preventDefault();
@@ -260,7 +270,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                 {t("nav.guide")} &amp; Blog
               </a>
               <a
-                href={lp("/autor-dirk-schmetzer")}
+                href={aboutHref}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                   e.preventDefault();
@@ -308,7 +318,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                 {t("nav.privacy")}
               </a>
               <a
-                href={lp("/agb")}
+                href={legalHref("agb")}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                   e.preventDefault();
@@ -835,7 +845,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                 <li><a href="#faq" className="hover:text-white transition">{t("footer.faq")}</a></li>
                 <li>
                   <a
-                    href={lp("/autor-dirk-schmetzer")}
+                    href={aboutHref}
                     onClick={(e) => {
                       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                       e.preventDefault();
@@ -877,7 +887,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                 ].map((link) => (
                   <li key={link.type}>
                     <a
-                      href={lp(`/${link.type}`)}
+                      href={legalHref(link.type)}
                       onClick={(e) => {
                         // Normaler Klick: ohne Neuladen wechseln; Strg/Cmd-Klick öffnet wie gewohnt einen neuen Tab
                         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
