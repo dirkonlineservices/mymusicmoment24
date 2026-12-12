@@ -1,12 +1,12 @@
 /**
  * DRAFT (not public): spoken farewell words for funerals ("Trauerbegleitung").
  * Not linked anywhere, noindex (pageMeta.js), not in sitemap/llms.txt.
- * Checkout is not wired yet: package buttons preselect the package in the callback form.
+ * Pay first (Stripe or bank transfer, /api/trauer-bestellung), then we call. PayPal follows with a new business account.
  * No phone number of ours on this page: people request a callback instead.
  * One female speaker records every text. Candle image: /images/trauer-kerze.jpg (made in Canva).
  */
-import { useState } from "react";
-import { ArrowLeft, Mic, Phone, PenLine, Headphones, Music2, Feather, Check, ChevronDown, Mail, CheckCircle2, BookOpen, ExternalLink } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Mic, Phone, PenLine, Headphones, Music2, Feather, Check, ChevronDown, Mail, CheckCircle2, BookOpen, ExternalLink, CreditCard, Landmark } from "lucide-react";
 
 const CONTACT_EMAIL = "info@mymusicmoment24.de";
 
@@ -52,7 +52,7 @@ const STEPS = [
   {
     icon: Feather,
     title: "Länge wählen und bestellen",
-    text: "Sie wählen, wie lang die Aufnahme werden soll, und sagen uns, wann wir Sie anrufen dürfen.",
+    text: "Sie wählen, wie lang die Aufnahme werden soll, bezahlen per Karte oder Überweisung und sagen uns, wann wir Sie anrufen dürfen.",
   },
   {
     icon: Phone,
@@ -86,6 +86,10 @@ const OCCASIONS = [
 ];
 
 const FAQ = [
+  {
+    q: "Wann und wie bezahle ich?",
+    a: "Bei der Bestellung, per Kreditkarte, Online-Zahlung über Stripe oder Überweisung. Danach rufen wir Sie zur gewünschten Zeit an. Bei Überweisung melden wir uns nach dem Geldeingang. Ist die Trauerfeier sehr bald, antworten Sie auf unsere E-Mail, dann rufen wir früher an.",
+  },
   {
     q: "Wird der Text wirklich von einem Menschen gesprochen?",
     a: "Ja. Jede Aufnahme spricht unsere Sprecherin ein. Wir verwenden keine KI-Stimme.",
@@ -127,9 +131,38 @@ const FAQ = [
 export default function TrauerPage({ onBackToHome }) {
   const [openFaq, setOpenFaq] = useState(0);
   const [form, setForm] = useState({
-    name: "", phone: "", callTime: "", email: "", package: "offen", funeralDate: "", message: "", consent: false, website: "",
+    name: "", phone: "", callTime: "", email: "", package: "", paymentMethod: "stripe", funeralDate: "", message: "", consent: false, website: "",
   });
   const [status, setStatus] = useState({ state: "idle", error: "" });
+  const selected = PACKAGES.find((p) => String(p.minutes) === form.package);
+
+  // Return from Stripe Checkout: confirm payment, or show that it was cancelled
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("trauer_session");
+    const cancelled = params.get("trauer_abbruch");
+    if (!sessionId && !cancelled) return;
+    window.history.replaceState(null, "", "/trauerbegleitung#rueckruf");
+    const scroll = () => setTimeout(() => document.getElementById("rueckruf")?.scrollIntoView({ behavior: "smooth" }), 100);
+    if (cancelled) {
+      setStatus({ state: "error", error: "Die Zahlung wurde abgebrochen. Es wurde nichts abgebucht. Sie können es erneut versuchen oder per Überweisung bezahlen." });
+      scroll();
+      return;
+    }
+    setStatus({ state: "confirming", error: "" });
+    scroll();
+    fetch("/api/trauer-stripe-bestaetigen", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success) setStatus({ state: "paid", error: "", orderId: data.orderId });
+        else setStatus({ state: "error", error: "Wir konnten die Zahlung noch nicht bestätigen. Bitte schreiben Sie uns kurz, wir prüfen das sofort." });
+      })
+      .catch(() => setStatus({ state: "error", error: "Wir konnten die Zahlung noch nicht bestätigen. Bitte schreiben Sie uns kurz, wir prüfen das sofort." }));
+  }, []);
 
   const update = (field) => (e) =>
     setForm((prev) => ({ ...prev, [field]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
@@ -144,14 +177,18 @@ export default function TrauerPage({ onBackToHome }) {
     e.preventDefault();
     setStatus({ state: "sending", error: "" });
     try {
-      const res = await fetch("/api/trauer-rueckruf", {
+      const res = await fetch("/api/trauer-bestellung", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) throw new Error(data.error || "Die Anfrage konnte nicht gesendet werden.");
-      setStatus({ state: "sent", error: "" });
+      if (!res.ok || !data.success) throw new Error(data.error || "Die Bestellung konnte nicht gesendet werden.");
+      if (data.method === "stripe" && data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      setStatus({ state: "bank", error: "", orderId: data.orderId, amount: data.amount, bank: data.bank });
     } catch (err) {
       setStatus({ state: "error", error: err.message });
     }
@@ -177,7 +214,7 @@ export default function TrauerPage({ onBackToHome }) {
           </button>
           <a href="#rueckruf" className="hidden sm:flex items-center gap-2 text-sm text-stone-600 hover:text-stone-900">
             <Phone className="w-4 h-4" />
-            <span>Rückruf anfordern</span>
+            <span>Bestellen</span>
           </a>
         </div>
       </header>
@@ -203,7 +240,7 @@ export default function TrauerPage({ onBackToHome }) {
             Länge und Preis wählen
           </a>
           <a href="#rueckruf" className="rounded-full border border-stone-300 bg-white px-7 py-3.5 font-semibold text-stone-800 hover:border-stone-500 transition">
-            Rückruf anfordern
+            Bestellen
           </a>
         </div>
         </div>
@@ -254,17 +291,25 @@ export default function TrauerPage({ onBackToHome }) {
       <section id="pakete" className="max-w-5xl mx-auto px-4 py-16 scroll-mt-20">
         <h2 className="font-serif text-3xl text-stone-900 text-center">Länge und Preis</h2>
         <p className="mt-3 text-center text-stone-600">
-          Festpreis. Telefonat, Text, Sprecheraufnahme und Musik sind immer enthalten.
+          Festpreis inkl. MwSt. Telefonat, Text, Sprecheraufnahme und Musik sind immer enthalten.
         </p>
         <div className="mt-10 grid sm:grid-cols-3 gap-4">
           {PACKAGES.map(({ minutes, price, note, featured }) => (
-            <div
+            <a
               key={minutes}
-              className={`rounded-2xl p-7 flex flex-col ${featured ? "bg-stone-900 text-white" : "bg-white border border-stone-200"}`}
+              href="#rueckruf"
+              onClick={choosePackage(minutes)}
+              aria-label={`Rund ${minutes} Minuten für ${price} wählen`}
+              className={`group rounded-2xl p-7 flex flex-col cursor-pointer transition duration-200 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-300 ${
+                featured
+                  ? "bg-stone-900 text-white border border-stone-900 hover:bg-stone-800"
+                  : "bg-white border border-stone-200 hover:border-stone-500"
+              } ${form.package === String(minutes) ? (featured ? "ring-4 ring-stone-400" : "ring-4 ring-stone-300") : ""}`}
             >
               <p className={`text-sm ${featured ? "text-stone-300" : "text-stone-500"}`}>Aufnahme mit</p>
               <p className="mt-1 text-2xl font-semibold">rund {minutes} Minuten</p>
               <p className="mt-4 text-4xl font-bold">{price}</p>
+              <p className={`mt-1 text-xs ${featured ? "text-stone-400" : "text-stone-500"}`}>inkl. MwSt.</p>
               <p className={`mt-4 text-sm leading-relaxed ${featured ? "text-stone-300" : "text-stone-600"}`}>{note}</p>
               <ul className={`mt-5 space-y-2 text-sm ${featured ? "text-stone-200" : "text-stone-700"}`}>
                 {["Persönliches Telefonat", "Text von einer Trauerrednerin", "Gesprochen von unserer Sprecherin", "Hinterlegt mit ruhiger Musik"].map((item) => (
@@ -274,16 +319,14 @@ export default function TrauerPage({ onBackToHome }) {
                   </li>
                 ))}
               </ul>
-              <a
-                href="#rueckruf"
-                onClick={choosePackage(minutes)}
+              <span
                 className={`mt-7 rounded-full px-5 py-3 text-center font-semibold transition ${
-                  featured ? "bg-white text-stone-900 hover:bg-stone-200" : "bg-stone-900 text-white hover:bg-stone-700"
+                  featured ? "bg-white text-stone-900 group-hover:bg-stone-200" : "bg-stone-900 text-white group-hover:bg-stone-700"
                 }`}
               >
-                {minutes} Minuten wählen
-              </a>
-            </div>
+                {form.package === String(minutes) ? "Ausgewählt" : `${minutes} Minuten wählen`}
+              </span>
+            </a>
           ))}
         </div>
       </section>
@@ -359,20 +402,46 @@ export default function TrauerPage({ onBackToHome }) {
         </div>
       </section>
 
-      {/* Callback form */}
+      {/* Order form: pay first, then we call */}
       <section id="rueckruf" className="max-w-3xl mx-auto px-4 scroll-mt-20">
         <div className="rounded-2xl bg-white border border-stone-200 p-6 sm:p-10">
-          <h2 className="font-serif text-3xl text-stone-900 text-center">Wir rufen Sie an</h2>
+          <h2 className="font-serif text-3xl text-stone-900 text-center">Bestellen</h2>
           <p className="mt-3 text-center text-stone-600">
-            Hinterlassen Sie Ihre Nummer und wann es Ihnen passt. Wir melden uns zu dieser Zeit bei Ihnen und
-            besprechen alles in Ruhe. Die Anfrage ist unverbindlich.
+            Wählen Sie die Länge, hinterlassen Sie Ihre Nummer und wann es Ihnen passt. Nach der Zahlung rufen wir
+            Sie zu dieser Zeit an und besprechen alles in Ruhe.
           </p>
 
-          {status.state === "sent" ? (
+          {status.state === "confirming" ? (
+            <div className="mt-8 rounded-xl bg-[#f7f5f1] border border-stone-200 p-6 text-center text-stone-600">
+              Ihre Zahlung wird bestätigt …
+            </div>
+          ) : status.state === "paid" ? (
             <div className="mt-8 rounded-xl bg-[#f7f5f1] border border-stone-200 p-6 text-center">
               <CheckCircle2 className="w-8 h-8 mx-auto text-stone-600" />
-              <p className="mt-3 font-semibold text-stone-900">Vielen Dank. Ihre Anfrage ist angekommen.</p>
-              <p className="mt-2 text-stone-600">Wir rufen Sie zur gewünschten Zeit an.</p>
+              <p className="mt-3 font-semibold text-stone-900">Vielen Dank. Ihre Zahlung ist eingegangen.</p>
+              <p className="mt-2 text-stone-600">
+                Wir rufen Sie zur gewünschten Zeit an. Eine Bestätigung ist per E-Mail unterwegs.
+              </p>
+              {status.orderId && <p className="mt-3 text-sm text-stone-400">Bestellnummer: {status.orderId}</p>}
+            </div>
+          ) : status.state === "bank" ? (
+            <div className="mt-8 rounded-xl bg-[#f7f5f1] border border-stone-200 p-6">
+              <CheckCircle2 className="w-8 h-8 mx-auto text-stone-600" />
+              <p className="mt-3 text-center font-semibold text-stone-900">Vielen Dank. Ihre Bestellung ist angekommen.</p>
+              <p className="mt-2 text-center text-stone-600">
+                Bitte überweisen Sie den Betrag auf dieses Konto. Die Angaben haben wir Ihnen auch per E-Mail geschickt.
+              </p>
+              <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm max-w-md mx-auto">
+                <dt className="text-stone-500">Empfänger</dt><dd className="font-medium text-stone-900">{status.bank?.holder}</dd>
+                <dt className="text-stone-500">IBAN</dt><dd className="font-medium text-stone-900">{status.bank?.iban}</dd>
+                <dt className="text-stone-500">BIC</dt><dd className="font-medium text-stone-900">{status.bank?.bic}</dd>
+                <dt className="text-stone-500">Betrag</dt><dd className="font-medium text-stone-900">{String(status.amount).replace(".", ",")} €</dd>
+                <dt className="text-stone-500">Verwendungszweck</dt><dd className="font-semibold text-stone-900">{status.orderId}</dd>
+              </dl>
+              <p className="mt-6 text-center text-sm text-stone-600">
+                Sobald das Geld eingegangen ist, rufen wir Sie an. Ist die Trauerfeier sehr bald, antworten Sie auf
+                unsere E-Mail, dann melden wir uns früher.
+              </p>
             </div>
           ) : (
             <form onSubmit={submit} className="mt-8 grid gap-5 sm:grid-cols-2">
@@ -389,13 +458,13 @@ export default function TrauerPage({ onBackToHome }) {
                 <input value={form.callTime} onChange={update("callTime")} placeholder="z. B. werktags ab 17 Uhr oder Samstagvormittag" className={inputClass} />
               </label>
               <label className="block text-sm font-medium text-stone-700">
-                E-Mail (für die Bestätigung)
-                <input type="email" value={form.email} onChange={update("email")} autoComplete="email" className={inputClass} />
+                E-Mail (für Bestätigung und Aufnahme) *
+                <input required type="email" value={form.email} onChange={update("email")} autoComplete="email" className={inputClass} />
               </label>
               <label className="block text-sm font-medium text-stone-700">
-                Gewünschte Länge
-                <select value={form.package} onChange={update("package")} className={inputClass}>
-                  <option value="offen">Noch unsicher</option>
+                Länge der Aufnahme *
+                <select required value={form.package} onChange={update("package")} className={inputClass}>
+                  <option value="" disabled>Bitte wählen</option>
                   {PACKAGES.map(({ minutes, price }) => (
                     <option key={minutes} value={String(minutes)}>{`rund ${minutes} Minuten (${price})`}</option>
                   ))}
@@ -409,13 +478,46 @@ export default function TrauerPage({ onBackToHome }) {
                 Möchten Sie uns vorab etwas mitteilen?
                 <textarea rows={4} value={form.message} onChange={update("message")} className={inputClass} />
               </label>
+              <fieldset className="sm:col-span-2">
+                <legend className="text-sm font-medium text-stone-700">Zahlungsart *</legend>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  {[
+                    { value: "stripe", icon: CreditCard, title: "Kreditkarte & Online-Zahlung", text: "Sicher über Stripe. Wir rufen Sie danach zur gewünschten Zeit an." },
+                    { value: "ueberweisung", icon: Landmark, title: "Überweisung", text: "Sie bekommen die Bankdaten sofort. Wir rufen nach dem Geldeingang an." },
+                  ].map(({ value, icon: Icon, title, text }) => (
+                    <label
+                      key={value}
+                      className={`flex gap-3 rounded-xl border p-4 cursor-pointer transition ${
+                        form.paymentMethod === value ? "border-stone-800 bg-[#f7f5f1]" : "border-stone-200 hover:border-stone-400"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value={value}
+                        checked={form.paymentMethod === value}
+                        onChange={update("paymentMethod")}
+                        className="mt-1 h-4 w-4 shrink-0 accent-stone-800"
+                      />
+                      <span>
+                        <span className="flex items-center gap-2 font-semibold text-stone-900">
+                          <Icon className="w-4 h-4 text-stone-500" /> {title}
+                        </span>
+                        <span className="mt-1 block text-sm text-stone-600">{text}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               {/* Honeypot gegen Spam, für Besucher unsichtbar */}
               <input type="text" name="website" value={form.website} onChange={update("website")} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
               <label className="flex gap-3 text-sm text-stone-600 sm:col-span-2">
                 <input type="checkbox" required checked={form.consent} onChange={update("consent")} className="mt-1 h-4 w-4 shrink-0 accent-stone-800" />
                 <span>
-                  Ich bin einverstanden, dass meine Angaben zur Bearbeitung meiner Anfrage und für den Rückruf verwendet
-                  werden. Mehr dazu in der <a href="/datenschutz" className="underline">Datenschutzerklärung</a>. *
+                  Ich stimme den <a href="/agb" className="underline">AGB</a> und der{" "}
+                  <a href="/datenschutz" className="underline">Datenschutzerklärung</a> zu und bin einverstanden, dass
+                  meine Angaben für die Bestellung und den Rückruf verwendet werden. Mir ist bekannt, dass das
+                  Widerrufsrecht bei individueller Anfertigung erlischt. *
                 </span>
               </label>
               {status.state === "error" && (
@@ -427,7 +529,11 @@ export default function TrauerPage({ onBackToHome }) {
                   disabled={status.state === "sending"}
                   className="rounded-full bg-stone-900 px-8 py-3.5 text-white font-semibold hover:bg-stone-700 transition disabled:opacity-60"
                 >
-                  {status.state === "sending" ? "Wird gesendet …" : "Rückruf anfordern"}
+                  {status.state === "sending"
+                    ? "Wird gesendet …"
+                    : form.paymentMethod === "stripe"
+                      ? `Weiter zur Zahlung${selected ? ` (${selected.price} inkl. MwSt.)` : ""}`
+                      : `Zahlungspflichtig bestellen${selected ? ` (${selected.price} inkl. MwSt.)` : ""}`}
                 </button>
                 <p className="text-sm text-stone-500">
                   Lieber schriftlich?{" "}
