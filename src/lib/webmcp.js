@@ -1,9 +1,10 @@
 /**
  * WebMCP: tools for in-browser AI agents (navigator.modelContext).
- * Registers on page load when the browser offers the API, and again on "load"
- * in case an agent or polyfill installs navigator.modelContext a little later.
+ * Registers on page load when the browser offers the API, and retries for a few
+ * seconds in case an agent or polyfill installs navigator.modelContext later.
  * Tools are read-only or navigate inside the site. They never order or pay.
- * The static HTML also carries a declarative form (toolname="start_song_order"), see server.js.
+ * The page also carries a declarative form (toolname="start_song_order"): in the static
+ * HTML (server.js) and rendered by React (components/WebMcpOrderForm.jsx).
  */
 import { songOffer, OCCASION_IDS, OCCASION_LABELS } from "./agentOffer.js";
 
@@ -58,31 +59,49 @@ const TOOLS = [
 ];
 
 let registered = false;
+const RETRY_MS = 250;
+const RETRY_FOR_MS = 15000;
 
 function tryRegister() {
-  if (registered || typeof navigator === "undefined") return;
+  if (registered || typeof navigator === "undefined") return registered;
   const mc = navigator.modelContext;
-  if (!mc) return;
-  try {
-    if (typeof mc.registerTool === "function") {
-      TOOLS.forEach((tool) => mc.registerTool(tool));
-      registered = true;
-    } else if (typeof mc.provideContext === "function") {
+  if (!mc) return false;
+  if (typeof mc.registerTool === "function") {
+    let ok = 0;
+    TOOLS.forEach((tool) => {
+      try {
+        mc.registerTool(tool);
+        ok += 1;
+      } catch (err) {
+        // A tool with this name may already exist (e.g. after hot reload): treat as registered
+        if (err && err.name === "InvalidStateError") ok += 1;
+        else console.warn(`WebMCP: registering "${tool.name}" failed:`, err);
+      }
+    });
+    registered = ok > 0;
+  } else if (typeof mc.provideContext === "function") {
+    try {
       mc.provideContext({ tools: TOOLS });
       registered = true;
+    } catch (err) {
+      console.warn("WebMCP registration failed:", err);
     }
-  } catch (err) {
-    console.warn("WebMCP registration failed:", err);
   }
+  return registered;
 }
 
+/**
+ * Registers right away when navigator.modelContext exists. Otherwise retries on
+ * DOMContentLoaded, load and every 250 ms for 15 s, because agents and polyfills
+ * often install the API after the first script has run.
+ */
 export function registerWebMcpTools() {
   if (typeof window === "undefined") return;
-  tryRegister();
-  if (registered) return;
-  if (document.readyState === "complete") {
-    setTimeout(tryRegister, 0);
-  } else {
-    window.addEventListener("load", tryRegister, { once: true });
-  }
+  if (tryRegister()) return;
+  document.addEventListener("DOMContentLoaded", tryRegister, { once: true });
+  window.addEventListener("load", tryRegister, { once: true });
+  const started = Date.now();
+  const timer = setInterval(() => {
+    if (tryRegister() || Date.now() - started > RETRY_FOR_MS) clearInterval(timer);
+  }, RETRY_MS);
 }
