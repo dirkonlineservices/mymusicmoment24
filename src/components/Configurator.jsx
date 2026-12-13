@@ -5,6 +5,10 @@ import {
 } from "lucide-react";
 import { trackConfiguratorStep, trackViewItem } from "../lib/gtmPreview";
 import { useLanguage } from "../context/LanguageContext";
+import { activePromo, calculatePrice } from "../lib/pricing";
+import PaymentBadges, { PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, KlarnaBadge } from "./PaymentBadges";
+
+const CONFIGURATOR_PAYMENT_BADGES = [PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, KlarnaBadge];
 
 const OCCASIONS_DATA = [
   { id: "hochzeit", label: "Hochzeit & Verlobung", icon: Heart, desc: "Euer emotionaler Soundtrack für Trauung & Eröffnungstanz" },
@@ -153,6 +157,14 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
   };
 
   const en = language === "en";
+  // Current campaign code (e.g. XMAS25): shown in the trust bar until it expires
+  const promo = activePromo();
+  const promoPrice = promo
+    ? (en ? "€" : "") + calculatePrice({ kind: "song", discountRate: promo.rate }).toFixed(2).replace(".", en ? "." : ",") + (en ? "" : " €")
+    : "";
+  const promoUntil = promo
+    ? new Date(promo.validUntil).toLocaleDateString(en ? "en-US" : "de-DE", en ? { day: "numeric", month: "short" } : { day: "numeric", month: "numeric" })
+    : "";
   const money = (n) => (en ? `€${n.toFixed(2)}` : `${n.toFixed(2).replace(".", ",")} €`);
   // Anzeige der Auswahl in Schritt 5: auf Englisch die Bezeichnungen statt der internen Kennungen
   const labelOf = (list, id) => (en ? list.find((item) => item.id === id)?.label || id : id);
@@ -581,7 +593,17 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
         <div className="mt-8 pt-6 border-t border-stone-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] sm:text-xs text-stone-600 text-center relative z-10">
           <div className="flex items-center justify-center gap-1.5 font-medium">
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            <span>{t("configurator.trustBar.fixedPrice")}</span>
+            {promo ? (
+              <span>
+                {t("configurator.trustBar.promoPrice")
+                  .replace("{price}", promoPrice)
+                  .replace("{until}", promoUntil)
+                  .split("{code}")
+                  .flatMap((part, i) => (i === 0 ? [part] : [<strong key={i} className="font-bold text-amber-700">{promo.code}</strong>, part]))}
+              </span>
+            ) : (
+              <span>{t("configurator.trustBar.fixedPrice")}</span>
+            )}
           </div>
           <div className="flex items-center justify-center gap-1.5 font-medium">
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
@@ -595,6 +617,11 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
             <span>{t("configurator.trustBar.privateRights")}</span>
           </div>
+        </div>
+        {/* Payment logos as a trust signal right where people decide */}
+        <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 relative z-10">
+          <span className="text-[11px] sm:text-xs font-medium text-stone-500">{t("footer.securePayment", "Sicher bezahlen mit")}</span>
+          <PaymentBadges className="justify-center" badges={CONFIGURATOR_PAYMENT_BADGES} />
         </div>
       </div>
 

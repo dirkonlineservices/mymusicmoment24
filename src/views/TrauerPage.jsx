@@ -8,7 +8,8 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Mic, Phone, PenLine, Headphones, Music2, Feather, Check, ChevronDown, Mail, CheckCircle2, BookOpen, ExternalLink, CreditCard, Landmark, Wallet, ShieldCheck } from "lucide-react";
 
-import { PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, StripeBadge, SepaBadge } from "../components/PaymentBadges";
+import PaymentBadges, { PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, KlarnaBadge, SepaBadge } from "../components/PaymentBadges";
+import SiteFooter from "../components/SiteFooter";
 
 const CONTACT_EMAIL = "info@mymusicmoment24.de";
 
@@ -70,7 +71,7 @@ const PAYMENT_OPTIONS = [
     value: "stripe",
     icon: CreditCard,
     title: "Kreditkarte & Online-Zahlung",
-    text: "Sicher über Stripe, auch mit Apple Pay oder Google Pay. Wir rufen Sie danach zur gewünschten Zeit an.",
+    text: "Sicher über Stripe, auch mit Apple Pay, Google Pay, Klarna und weiteren Zahlarten aus Ihrem Land. Wir rufen Sie danach zur gewünschten Zeit an.",
     button: "Weiter zur Zahlung",
     steps: [
       "Sie klicken unten auf „Weiter zur Zahlung“. Es öffnet sich die sichere Bezahlseite unseres Zahlungsdienstes Stripe (checkout.stripe.com).",
@@ -98,10 +99,11 @@ const PAYMENT_OPTIONS = [
 
 const PAYMENT_LOGOS = {
   paypal: [PayPalBadge],
-  stripe: [VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge],
+  stripe: [VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, KlarnaBadge],
   ueberweisung: [SepaBadge],
 };
-const ALL_PAYMENT_LOGOS = [PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, StripeBadge, SepaBadge];
+// Short strip under the order button; the footer shows every method
+const TRAUER_PAYMENT_LOGOS = [PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, KlarnaBadge, SepaBadge];
 
 const STEPS = [
   {
@@ -259,7 +261,7 @@ export default function TrauerPage({ onBackToHome }) {
     "mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-stone-900 placeholder:text-stone-400 focus:border-stone-600 focus:outline-none focus:ring-2 focus:ring-stone-200";
 
   return (
-    <div className="min-h-screen bg-[#f7f5f1] text-stone-800 pb-16">
+    <div className="min-h-screen bg-[#f7f5f1] text-stone-800">
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200">
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <button
@@ -468,7 +470,7 @@ export default function TrauerPage({ onBackToHome }) {
       </section>
 
       {/* Order form: pay first, then we call */}
-      <section id="rueckruf" className="max-w-3xl mx-auto px-4 scroll-mt-20">
+      <section id="rueckruf" className="max-w-3xl mx-auto px-4 pb-16 scroll-mt-20">
         <div className="rounded-2xl bg-white border border-stone-200 p-6 sm:p-10">
           <h2 className="font-serif text-3xl text-stone-900 text-center">Bestellen</h2>
           <p className="mt-3 text-center text-stone-600">
@@ -622,9 +624,7 @@ export default function TrauerPage({ onBackToHome }) {
                     : `${payment?.button || "Zahlungspflichtig bestellen"}${selected ? ` (${selected.price})` : ""}`}
                 </button>
                 {/* Accepted payment methods, as in other online shops */}
-                <div className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Zahlungsarten">
-                  {ALL_PAYMENT_LOGOS.map((Logo, i) => <Logo key={i} />)}
-                </div>
+                <PaymentBadges className="justify-center" badges={TRAUER_PAYMENT_LOGOS} />
                 <p className="text-sm text-stone-500">
                   Lieber schriftlich?{" "}
                   <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Frage zu Abschiedsworten")}`} className="inline-flex items-center gap-1 underline">
@@ -636,6 +636,7 @@ export default function TrauerPage({ onBackToHome }) {
           )}
         </div>
       </section>
+      <SiteFooter contactEmail={CONTACT_EMAIL} />
     </div>
   );
 }
