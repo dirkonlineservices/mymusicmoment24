@@ -529,21 +529,22 @@ export const translations = {
 
     // Cookie Banner
     cookieBanner: {
-      title: "Privatsphäre & Datenschutz",
-      desc: "Ich nutze Cookies und Tracking-Technologien (Google Consent Mode v2), um die Website zu verbessern und Hörproben bereitzustellen.",
+      title: "Kurz zu Cookies, bevor die Musik spielt",
+      desc: "Damit Hörproben laufen und du deinen Song zusammenstellen kannst, braucht die Seite ein paar notwendige Cookies. Alles andere entscheidest du. Ändern kannst du deine Wahl jederzeit unten auf der Seite unter „Cookie-Einstellungen“.",
       acceptAll: "Alle akzeptieren",
       rejectAll: "Nur notwendige",
-      settings: "Einstellungen",
+      settings: "Auswahl treffen",
       privacyLink: "Datenschutzerklärung",
       imprintLink: "Impressum",
       save: "Auswahl speichern",
       back: "Zurück",
-      essential: "Technisch Notwendig",
-      essentialDesc: "Erforderlich für Warenkorb, Abspielgerät & Kasse.",
-      analytics: "Statistiken & Analyse",
-      analyticsDesc: "Hilft mir zu verstehen, welche Musikrichtungen am beliebtesten sind.",
-      marketing: "Marketing & Personalisierung",
-      marketingDesc: "Ermöglicht personalisierte Empfehlungen und Conversion-Tracking.",
+      alwaysOn: "Immer an",
+      essential: "Notwendig: der Grundton",
+      essentialDesc: "Hält Hörproben, Song-Konfigurator, Warenkorb und Bezahlung am Laufen.",
+      analytics: "Statistik: der Applaus",
+      analyticsDesc: "Zeigt mir ohne deinen Namen, welche Songs und Musikrichtungen gut ankommen (Google Analytics).",
+      marketing: "Marketing: die Bühne",
+      marketingDesc: "Misst, ob meine Werbung bei Google ankommt, und hilft, sie passender auszuspielen.",
     },
 
     // Footer
@@ -1168,21 +1169,22 @@ export const translations = {
 
     // Cookie Banner
     cookieBanner: {
-      title: "Privacy & data protection",
-      desc: "I use cookies and tracking technologies (Google Consent Mode v2) to improve the website and provide audio samples.",
+      title: "A quick word on cookies before the music starts",
+      desc: "To play audio samples and let you build your song, the site needs a few necessary cookies. Everything else is up to you. You can change your choice at any time under “Cookie settings” at the bottom of the page.",
       acceptAll: "Accept all",
       rejectAll: "Necessary only",
-      settings: "Settings",
+      settings: "Choose",
       privacyLink: "Privacy Policy",
       imprintLink: "Legal Notice",
       save: "Save selection",
       back: "Back",
-      essential: "Strictly necessary",
-      essentialDesc: "Required for cart, player & checkout.",
-      analytics: "Statistics & analytics",
-      analyticsDesc: "Helps me understand which music styles are most popular.",
-      marketing: "Marketing & personalization",
-      marketingDesc: "Enables personalized recommendations and conversion tracking.",
+      alwaysOn: "Always on",
+      essential: "Necessary: the keynote",
+      essentialDesc: "Keeps audio samples, the song configurator, cart and checkout running.",
+      analytics: "Statistics: the applause",
+      analyticsDesc: "Shows me, without your name, which songs and music styles people like (Google Analytics).",
+      marketing: "Marketing: the stage",
+      marketingDesc: "Measures whether my Google ads reach people and helps show them to the right audience.",
     },
 
     // Footer
