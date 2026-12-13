@@ -54,7 +54,16 @@ const TRAUER = {
   noindex: true,
 };
 
+// Online withdrawal function (§ 356a BGB); a utility page, kept out of search results
+const WITHDRAWAL = {
+  title: "Vertrag widerrufen | MyMusicMoment24",
+  description: "Hier widerrufen Sie einen Vertrag mit MyMusicMoment24 online und erhalten sofort eine Eingangsbestätigung per E-Mail.",
+  canonicalPath: "/vertrag-widerrufen",
+  noindex: true,
+};
+
 export const STATIC_PAGE_META = {
+  "/vertrag-widerrufen": WITHDRAWAL,
   "/trauerbegleitung": TRAUER,
   "/": HOME,
   "/weihnachts-deal": XMAS_DEAL,
@@ -116,6 +125,11 @@ const EN = {
 };
 
 export const STATIC_PAGE_META_EN = {
+  "/vertrag-widerrufen": {
+    title: "Withdraw from Contract | MyMusicMoment24",
+    description: "Withdraw from a contract with MyMusicMoment24 online and receive a confirmation of receipt by e-mail right away.",
+    noindex: true,
+  },
   "/": EN.home,
   "/weihnachts-deal": EN.christmasDeal,
   "/support": EN.support,

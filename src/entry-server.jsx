@@ -12,6 +12,7 @@ import AuthorPage from "./views/AuthorPage";
 import StreamingReleasePage from "./views/StreamingReleasePage";
 import ChristmasDealPage from "./views/ChristmasDealPage";
 import TrauerPage from "./views/TrauerPage";
+import WithdrawalPage from "./views/WithdrawalPage";
 
 // JSON-LD for the delivered HTML (server.js injects it into <head>)
 export { buildSchemaGraph } from "./components/SchemaJsonLd";
@@ -20,6 +21,7 @@ const noop = () => {};
 
 const PAGES = {
   "/trauerbegleitung": () => <TrauerPage onBackToHome={noop} />,
+  "/vertrag-widerrufen": () => <WithdrawalPage onBackToHome={noop} />,
   "/weihnachts-deal": () => <ChristmasDealPage onBackToHome={noop} onOpenCheckout={noop} />,
   "/impressum": () => <LegalPage type="impressum" onBackToHome={noop} onSwitchTab={noop} />,
   "/datenschutz": () => <LegalPage type="datenschutz" onBackToHome={noop} onSwitchTab={noop} />,

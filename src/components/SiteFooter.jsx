@@ -3,18 +3,19 @@ import PaymentBadges from "./PaymentBadges";
 
 // Compact footer for pages outside the landing page (e.g. /trauerbegleitung):
 // legal links, cookie settings, contact and the accepted payment methods.
-export default function SiteFooter({ contactEmail = "info@mymusicmoment24.de" }) {
+export default function SiteFooter({ contactEmail = "info@mymusicmoment24.de", width = "max-w-6xl" }) {
   const { t, lp } = useLanguage();
   const links = [
     { href: lp("/impressum"), label: t("footer.impressum") },
     { href: lp("/datenschutz"), label: t("footer.privacy") },
     { href: lp("/agb"), label: t("footer.terms", "AGB") },
     { href: lp("/widerruf"), label: t("footer.withdrawal", "Widerrufsbelehrung") },
+    { href: lp("/vertrag-widerrufen"), label: t("footer.withdrawContract", "Vertrag widerrufen") },
   ];
 
   return (
     <footer className="bg-slate-950 border-t border-slate-900 text-slate-400 text-xs">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <div className={`${width} mx-auto px-4 py-10 space-y-8`}>
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
           <a href={lp("/")} className="flex items-center gap-3 w-fit">
             <img src="/images/logo-icon.png" alt="" width="32" height="32" loading="lazy" className="w-8 h-8 object-contain" />

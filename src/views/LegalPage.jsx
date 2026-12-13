@@ -421,6 +421,10 @@ function WithdrawalEn() {
             <p className="mt-2 text-xs text-stone-500">
               To meet the withdrawal deadline, it is sufficient for you to send your communication concerning your exercise of the right of withdrawal before the withdrawal period has expired.
             </p>
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm text-stone-700">The easiest way is our online withdrawal function. You will receive a confirmation of receipt by e-mail right away.</p>
+              <a href="/en/withdraw-contract" className="mt-3 inline-flex rounded-full bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-700 transition">Withdraw from contract</a>
+            </div>
           </div>
 
           <div>
@@ -687,6 +691,10 @@ function WithdrawalDe() {
             <p className="mt-2 text-xs text-stone-500">
               Zur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absenden.
             </p>
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm text-stone-700">Am einfachsten widerrufen Sie online über unsere Widerrufsfunktion. Sie erhalten sofort eine Eingangsbestätigung per E-Mail.</p>
+              <a href="/vertrag-widerrufen" className="mt-3 inline-flex rounded-full bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-700 transition">Vertrag widerrufen</a>
+            </div>
           </div>
 
           <div>
