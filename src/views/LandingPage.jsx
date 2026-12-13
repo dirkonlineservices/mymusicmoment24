@@ -1049,27 +1049,26 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
             </div>
           </div>
 
+          {/* Accepted payment methods: own row, so the logos never squeeze the copyright */}
+          <div className="py-6 border-b border-slate-900 flex flex-col md:flex-row md:items-center gap-3 md:gap-6">
+            <div className="shrink-0">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-amber-400">
+                {t("footer.paymentTitle", "Sichere Zahlungsarten")}
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-1">{t("footer.paymentHint", "PayPal, Karte, Klarna und mehr")}</p>
+            </div>
+            <PaymentBadges />
+          </div>
+
           {/* Quick start (also the declarative WebMCP tool "start_song_order") */}
           <div className="py-6 border-b border-slate-900">
             <WebMcpOrderForm language={language} onSelectOccasion={handleSelectOccasion} />
           </div>
 
           {/* Bottom Bar: Copyright & Payment */}
-          <div className="pt-8 border-t border-slate-900/80 flex flex-col lg:flex-row items-center justify-between gap-5 text-[11px] text-slate-400 text-center lg:text-left">
-            <div className="space-y-1">
-              <p>
-                {t("footer.allRights")}
-              </p>
-              <p className="text-[10px] text-slate-400">
-                {t("footer.sslSecurity")}
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 hidden sm:inline mr-1">
-                {t("footer.paymentMethods")}
-              </span>
-              <PaymentBadges />
-            </div>
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 text-center sm:text-left">
+            <p>{t("footer.allRights")}</p>
+            <p>{t("footer.sslSecurity")}</p>
           </div>
         </div>
       </footer>

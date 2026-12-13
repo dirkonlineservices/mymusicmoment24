@@ -131,7 +131,7 @@ function createProductSchema(prod) {
     aggregateRating: {
       "@type": "AggregateRating",
       ratingValue: (prod.rating || 5.0).toFixed(1),
-      reviewCount: String(prod.reviewsCount || 5),
+      reviewCount: String(prod.reviewsCount || 3),
       bestRating: "5",
       worstRating: "1",
     },
