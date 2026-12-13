@@ -752,8 +752,8 @@ app.post("/api/b2b-inquiry", async (req, res) => {
   }
 });
 
-// Trauerbegleitung (/trauerbegleitung): pay first (Stripe or bank transfer), then we call back.
-// Our phone number is deliberately not shown on that page. PayPal follows with a separate business account.
+// Trauerbegleitung (/trauerbegleitung): pay first (PayPal, Stripe or bank transfer), then we call back.
+// Our phone number is deliberately not shown on that page. PayPal uses the MyMusicMoment24 business account.
 const TRAUER_PACKAGES = {
   "10": { label: "ca. 10 Minuten", price: 49 },
   "15": { label: "ca. 15 Minuten", price: 59 },
@@ -784,6 +784,14 @@ function saveTrauerOrder(order) {
   list.push(order);
   fs.writeFileSync(trauerDataFile(), JSON.stringify(list, null, 2), "utf8");
 }
+
+// Replaces the order with the same id (used when a pending PayPal order gets paid)
+function updateTrauerOrder(order) {
+  const list = readTrauerOrders().map((o) => (o.id === order.id ? order : o));
+  fs.writeFileSync(trauerDataFile(), JSON.stringify(list, null, 2), "utf8");
+}
+
+const TRAUER_PROVIDER_NAMES = { stripe: "Stripe", paypal: "PayPal" };
 
 // Validates the order form. Returns { order } or { error }.
 function parseTrauerOrder(body) {
@@ -818,7 +826,7 @@ async function sendTrauerMails(order) {
   const amountText = order.amount.replace(".", ",") + " €";
   const row = (label, value) => `<p style="margin:0 0 6px;"><strong>${label}:</strong> ${value ? e(value) : "–"}</p>`;
   const paymentBox = paid
-    ? `<div style="background:#dcfce7;border:1px solid #86efac;padding:12px 16px;border-radius:8px;margin-bottom:16px;"><strong>Bezahlt</strong> per Stripe (${e(order.transactionId)}). Bitte zur gewünschten Zeit anrufen.</div>`
+    ? `<div style="background:#dcfce7;border:1px solid #86efac;padding:12px 16px;border-radius:8px;margin-bottom:16px;"><strong>Bezahlt</strong> per ${TRAUER_PROVIDER_NAMES[order.paymentMethod] || "Online-Zahlung"} (${e(order.transactionId)}). Bitte zur gewünschten Zeit anrufen.</div>`
     : `<div style="background:#fef3c7;border:1px solid #fcd34d;padding:12px 16px;border-radius:8px;margin-bottom:16px;"><strong>Überweisung offen:</strong> ${amountText} mit Verwendungszweck ${e(order.id)}. Erst nach Geldeingang anrufen.</div>`;
   const adminHtml = `
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;">
@@ -898,6 +906,41 @@ app.post("/api/trauer-bestellung", async (req, res) => {
       console.log(`\n🕯️ [TRAUERBEGLEITUNG ÜBERWEISUNG OFFEN] ${order.id} | ${order.packageLabel}`);
       await sendTrauerMails(order);
       return res.json({ success: true, method: "ueberweisung", orderId: order.id, amount: order.amount, bank: TRAUER_BANK });
+    }
+
+    if (body.paymentMethod === "paypal") {
+      const config = paypalConfig();
+      if (!config) return res.status(503).json({ success: false, error: "PayPal ist gerade nicht verfügbar. Bitte wählen Sie Kreditkarte oder Überweisung." });
+      const origin = req.headers.origin || `https://${req.headers.host}`;
+      // PayPal appends ?token=<order id>&PayerID=... to these URLs
+      const paypalOrder = await paypalRequest(config, "POST", "/v2/checkout/orders", {
+        intent: "CAPTURE",
+        purchase_units: [{
+          reference_id: order.id,
+          custom_id: order.id,
+          description: `Abschiedsworte für die Trauerfeier, ${order.packageLabel}`.slice(0, 127),
+          amount: { currency_code: "EUR", value: order.amount },
+        }],
+        payment_source: {
+          paypal: {
+            experience_context: {
+              brand_name: "MyMusicMoment24",
+              locale: "de-DE",
+              shipping_preference: "NO_SHIPPING",
+              user_action: "PAY_NOW",
+              return_url: `${origin}/trauerbegleitung?trauer_paypal=1`,
+              cancel_url: `${origin}/trauerbegleitung?trauer_abbruch=1`,
+            },
+          },
+        },
+      });
+      const approveUrl = (paypalOrder.links || []).find((l) => l.rel === "payer-action" || l.rel === "approve")?.href;
+      if (!approveUrl) throw new Error("PayPal hat keinen Bezahl-Link geliefert.");
+      order.paymentMethod = "paypal";
+      order.paymentStatus = "paypal-ausstehend";
+      order.paypalOrderId = paypalOrder.id;
+      saveTrauerOrder(order);
+      return res.json({ success: true, method: "paypal", url: approveUrl });
     }
 
     if (body.paymentMethod !== "stripe") {
@@ -986,6 +1029,40 @@ app.post("/api/trauer-stripe-bestaetigen", async (req, res) => {
     res.status(500).json({ success: false });
   } finally {
     trauerConfirming.delete(sid);
+  }
+});
+
+// PayPal return: capture once, check amount and currency, then mark the saved order as paid and send mails
+const trauerPaypalCapturing = new Set();
+app.post("/api/trauer-paypal-bestaetigen", async (req, res) => {
+  const paypalOrderId = String(req.body?.token || "");
+  if (!/^[A-Z0-9]{10,30}$/.test(paypalOrderId)) return res.status(400).json({ success: false });
+  if (trauerPaypalCapturing.has(paypalOrderId)) return res.json({ success: true, pending: true });
+  trauerPaypalCapturing.add(paypalOrderId);
+  try {
+    const config = paypalConfig();
+    const order = readTrauerOrders().find((o) => o.paypalOrderId === paypalOrderId);
+    if (!config || !order) return res.status(404).json({ success: false });
+    if (order.paymentStatus === "bezahlt") return res.json({ success: true, orderId: order.id, already: true });
+
+    const capture = await paypalRequest(config, "POST", `/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}/capture`);
+    const captured = capture?.purchase_units?.[0]?.payments?.captures?.[0];
+    if (capture.status !== "COMPLETED" || !captured
+        || captured.amount?.currency_code !== "EUR"
+        || Number(captured.amount?.value) !== Number(order.amount)) {
+      console.error(`⚠️ Trauer-PayPal-Prüfung fehlgeschlagen: ${order.id}, Status ${capture.status}, erhalten ${captured?.amount?.value}, erwartet ${order.amount}`);
+      return res.json({ success: false, status: capture.status });
+    }
+    const paid = { ...order, paymentStatus: "bezahlt", transactionId: captured.id, paidAt: new Date().toISOString() };
+    updateTrauerOrder(paid);
+    console.log(`\n🕯️ [TRAUERBEGLEITUNG BEZAHLT PER PAYPAL] ${paid.id} | ${paid.packageLabel}`);
+    await sendTrauerMails(paid);
+    res.json({ success: true, orderId: paid.id });
+  } catch (error) {
+    console.error("Fehler bei Trauer-PayPal-Bestätigung:", error.message);
+    res.status(500).json({ success: false });
+  } finally {
+    trauerPaypalCapturing.delete(paypalOrderId);
   }
 });
 

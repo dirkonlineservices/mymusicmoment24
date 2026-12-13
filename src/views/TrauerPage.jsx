@@ -1,12 +1,14 @@
 /**
  * DRAFT (not public): spoken farewell words for funerals ("Trauerbegleitung").
  * Not linked anywhere, noindex (pageMeta.js), not in sitemap/llms.txt.
- * Pay first (Stripe or bank transfer, /api/trauer-bestellung), then we call. PayPal follows with a new business account.
+ * Pay first (PayPal, Stripe or bank transfer, /api/trauer-bestellung), then we call. Each payment option shows a step-by-step guide.
  * No phone number of ours on this page: people request a callback instead.
  * One female speaker records every text. Candle image: /images/trauer-kerze.jpg (made in Canva).
  */
 import { useEffect, useState } from "react";
-import { ArrowLeft, Mic, Phone, PenLine, Headphones, Music2, Feather, Check, ChevronDown, Mail, CheckCircle2, BookOpen, ExternalLink, CreditCard, Landmark } from "lucide-react";
+import { ArrowLeft, Mic, Phone, PenLine, Headphones, Music2, Feather, Check, ChevronDown, Mail, CheckCircle2, BookOpen, ExternalLink, CreditCard, Landmark, Wallet, ShieldCheck } from "lucide-react";
+
+import { PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, StripeBadge, SepaBadge } from "../components/PaymentBadges";
 
 const CONTACT_EMAIL = "info@mymusicmoment24.de";
 
@@ -48,11 +50,64 @@ const PACKAGES = [
   { minutes: 20, price: "69 €", note: "Für eine ausführliche Rede mit mehreren Lebensstationen" },
 ];
 
+// Payment options with a short step-by-step guide each, so people know what happens before they click
+const PAYMENT_OPTIONS = [
+  {
+    value: "paypal",
+    icon: Wallet,
+    title: "PayPal",
+    text: "Bezahlen über Ihr PayPal-Konto. Wir rufen Sie danach zur gewünschten Zeit an.",
+    button: "Weiter zu PayPal",
+    steps: [
+      "Sie klicken unten auf „Weiter zu PayPal“. Es öffnet sich die Seite von PayPal. Die Adresse im Browser beginnt mit paypal.com.",
+      "Sie melden sich bei PayPal an. Haben Sie kein PayPal-Konto, bietet PayPal meist an, als Gast mit Karte zu bezahlen.",
+      "Sie sehen als Empfänger „MyMusicMoment24“ und den Betrag Ihres Pakets. Erst mit „Jetzt zahlen“ wird bezahlt.",
+      "PayPal führt Sie automatisch hierher zurück. Sie sehen die Bestätigung und bekommen eine E-Mail. Wir rufen Sie zur gewünschten Zeit an.",
+    ],
+    note: "Ihre PayPal- und Kontodaten sehen wir nicht. Sie gehen nur an PayPal. Sie sind durch den PayPal-Käuferschutz abgesichert.",
+  },
+  {
+    value: "stripe",
+    icon: CreditCard,
+    title: "Kreditkarte & Online-Zahlung",
+    text: "Sicher über Stripe, auch mit Apple Pay oder Google Pay. Wir rufen Sie danach zur gewünschten Zeit an.",
+    button: "Weiter zur Zahlung",
+    steps: [
+      "Sie klicken unten auf „Weiter zur Zahlung“. Es öffnet sich die sichere Bezahlseite unseres Zahlungsdienstes Stripe (checkout.stripe.com).",
+      "Sie geben Ihre Karte ein. Bietet Ihr Gerät Apple Pay oder Google Pay an, können Sie auch damit bezahlen.",
+      "Sie prüfen den Betrag und klicken auf „Bezahlen“. Je nach Bank bestätigen Sie die Zahlung kurz in Ihrer Banking-App.",
+      "Sie kommen automatisch hierher zurück, sehen die Bestätigung und bekommen eine E-Mail. Wir rufen Sie zur gewünschten Zeit an.",
+    ],
+    note: "Ihre Kartendaten sehen wir nicht. Sie gehen verschlüsselt direkt an Stripe.",
+  },
+  {
+    value: "ueberweisung",
+    icon: Landmark,
+    title: "Überweisung",
+    text: "Sie bekommen die Bankdaten sofort. Wir rufen nach dem Geldeingang an.",
+    button: "Zahlungspflichtig bestellen",
+    steps: [
+      "Sie klicken unten auf „Zahlungspflichtig bestellen“.",
+      "Sie sehen sofort unsere Bankdaten und Ihre Bestellnummer. Beides bekommen Sie auch per E-Mail.",
+      "Sie überweisen den Betrag und geben die Bestellnummer als Verwendungszweck an.",
+      "Sobald das Geld da ist, meist nach ein bis zwei Werktagen, rufen wir Sie an.",
+    ],
+    note: "Ist die Trauerfeier sehr bald, antworten Sie auf unsere E-Mail. Dann rufen wir auch vor dem Geldeingang an.",
+  },
+];
+
+const PAYMENT_LOGOS = {
+  paypal: [PayPalBadge],
+  stripe: [VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge],
+  ueberweisung: [SepaBadge],
+};
+const ALL_PAYMENT_LOGOS = [PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, StripeBadge, SepaBadge];
+
 const STEPS = [
   {
     icon: Feather,
     title: "Länge wählen und bestellen",
-    text: "Sie wählen, wie lang die Aufnahme werden soll, bezahlen per Karte oder Überweisung und sagen uns, wann wir Sie anrufen dürfen.",
+    text: "Sie wählen, wie lang die Aufnahme werden soll, bezahlen per PayPal, Karte oder Überweisung und sagen uns, wann wir Sie anrufen dürfen.",
   },
   {
     icon: Phone,
@@ -92,7 +147,7 @@ const FAQ = [
   },
   {
     q: "Wann und wie bezahle ich?",
-    a: "Bei der Bestellung, per Kreditkarte, Online-Zahlung über Stripe oder Überweisung. Danach rufen wir Sie zur gewünschten Zeit an. Bei Überweisung melden wir uns nach dem Geldeingang. Ist die Trauerfeier sehr bald, antworten Sie auf unsere E-Mail, dann rufen wir früher an.",
+    a: "Bei der Bestellung, per PayPal, Kreditkarte (auch Apple Pay und Google Pay) oder Überweisung. Danach rufen wir Sie zur gewünschten Zeit an. Bei Überweisung melden wir uns nach dem Geldeingang. Ist die Trauerfeier sehr bald, antworten Sie auf unsere E-Mail, dann rufen wir früher an.",
   },
   {
     q: "Wird der Text wirklich von einem Menschen gesprochen?",
@@ -135,30 +190,32 @@ const FAQ = [
 export default function TrauerPage({ onBackToHome }) {
   const [openFaq, setOpenFaq] = useState(0);
   const [form, setForm] = useState({
-    name: "", phone: "", callTime: "", email: "", package: "", paymentMethod: "stripe", funeralDate: "", message: "", consent: false, website: "",
+    name: "", phone: "", callTime: "", email: "", package: "", paymentMethod: "paypal", funeralDate: "", message: "", consent: false, website: "",
   });
   const [status, setStatus] = useState({ state: "idle", error: "" });
   const selected = PACKAGES.find((p) => String(p.minutes) === form.package);
+  const payment = PAYMENT_OPTIONS.find((p) => p.value === form.paymentMethod);
 
-  // Return from Stripe Checkout: confirm payment, or show that it was cancelled
+  // Return from Stripe Checkout or PayPal: confirm payment, or show that it was cancelled
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get("trauer_session");
+    const paypalToken = params.get("trauer_paypal") ? params.get("token") : null;
     const cancelled = params.get("trauer_abbruch");
-    if (!sessionId && !cancelled) return;
+    if (!sessionId && !paypalToken && !cancelled) return;
     window.history.replaceState(null, "", "/trauerbegleitung#rueckruf");
     const scroll = () => setTimeout(() => document.getElementById("rueckruf")?.scrollIntoView({ behavior: "smooth" }), 100);
     if (cancelled) {
-      setStatus({ state: "error", error: "Die Zahlung wurde abgebrochen. Es wurde nichts abgebucht. Sie können es erneut versuchen oder per Überweisung bezahlen." });
+      setStatus({ state: "error", error: "Die Zahlung wurde abgebrochen. Es wurde nichts abgebucht. Sie können es erneut versuchen oder eine andere Zahlungsart wählen." });
       scroll();
       return;
     }
     setStatus({ state: "confirming", error: "" });
     scroll();
-    fetch("/api/trauer-stripe-bestaetigen", {
+    fetch(paypalToken ? "/api/trauer-paypal-bestaetigen" : "/api/trauer-stripe-bestaetigen", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId }),
+      body: JSON.stringify(paypalToken ? { token: paypalToken } : { sessionId }),
     })
       .then((r) => r.json())
       .then((data) => {
@@ -188,7 +245,7 @@ export default function TrauerPage({ onBackToHome }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) throw new Error(data.error || "Die Bestellung konnte nicht gesendet werden.");
-      if (data.method === "stripe" && data.url) {
+      if ((data.method === "stripe" || data.method === "paypal") && data.url) {
         window.location.href = data.url;
         return;
       }
@@ -488,11 +545,8 @@ export default function TrauerPage({ onBackToHome }) {
               </label>
               <fieldset className="sm:col-span-2">
                 <legend className="text-sm font-medium text-stone-700">Zahlungsart *</legend>
-                <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                  {[
-                    { value: "stripe", icon: CreditCard, title: "Kreditkarte & Online-Zahlung", text: "Sicher über Stripe. Wir rufen Sie danach zur gewünschten Zeit an." },
-                    { value: "ueberweisung", icon: Landmark, title: "Überweisung", text: "Sie bekommen die Bankdaten sofort. Wir rufen nach dem Geldeingang an." },
-                  ].map(({ value, icon: Icon, title, text }) => (
+                <div className="mt-2 grid gap-3">
+                  {PAYMENT_OPTIONS.map(({ value, icon: Icon, title, text }) => (
                     <label
                       key={value}
                       className={`flex gap-3 rounded-xl border p-4 cursor-pointer transition ${
@@ -507,9 +561,14 @@ export default function TrauerPage({ onBackToHome }) {
                         onChange={update("paymentMethod")}
                         className="mt-1 h-4 w-4 shrink-0 accent-stone-800"
                       />
-                      <span>
-                        <span className="flex items-center gap-2 font-semibold text-stone-900">
-                          <Icon className="w-4 h-4 text-stone-500" /> {title}
+                      <span className="flex-1">
+                        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                          <span className="flex items-center gap-2 font-semibold text-stone-900">
+                            <Icon className="w-4 h-4 text-stone-500" /> {title}
+                          </span>
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            {PAYMENT_LOGOS[value].map((Logo, i) => <Logo key={i} />)}
+                          </span>
                         </span>
                         <span className="mt-1 block text-sm text-stone-600">{text}</span>
                       </span>
@@ -517,6 +576,26 @@ export default function TrauerPage({ onBackToHome }) {
                   ))}
                 </div>
               </fieldset>
+              {/* Step-by-step guide for the chosen payment method, so people know what happens next */}
+              {payment && (
+                <div className="sm:col-span-2 rounded-xl border border-stone-200 bg-[#f7f5f1] p-5">
+                  <p className="font-semibold text-stone-900">So läuft die Zahlung mit {payment.title} ab</p>
+                  <ol className="mt-3 space-y-2.5">
+                    {payment.steps.map((step, i) => (
+                      <li key={i} className="flex gap-3 text-sm text-stone-700 leading-relaxed">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white border border-stone-300 text-xs font-semibold text-stone-700">
+                          {i + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="mt-4 flex gap-2 text-sm text-stone-600">
+                    <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-stone-500" />
+                    <span>{payment.note}</span>
+                  </p>
+                </div>
+              )}
               {/* Honeypot gegen Spam, für Besucher unsichtbar */}
               <input type="text" name="website" value={form.website} onChange={update("website")} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
               <label className="flex gap-3 text-sm text-stone-600 sm:col-span-2">
@@ -540,10 +619,12 @@ export default function TrauerPage({ onBackToHome }) {
                 >
                   {status.state === "sending"
                     ? "Wird gesendet …"
-                    : form.paymentMethod === "stripe"
-                      ? `Weiter zur Zahlung${selected ? ` (${selected.price})` : ""}`
-                      : `Zahlungspflichtig bestellen${selected ? ` (${selected.price})` : ""}`}
+                    : `${payment?.button || "Zahlungspflichtig bestellen"}${selected ? ` (${selected.price})` : ""}`}
                 </button>
+                {/* Accepted payment methods, as in other online shops */}
+                <div className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Zahlungsarten">
+                  {ALL_PAYMENT_LOGOS.map((Logo, i) => <Logo key={i} />)}
+                </div>
                 <p className="text-sm text-stone-500">
                   Lieber schriftlich?{" "}
                   <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Frage zu Abschiedsworten")}`} className="inline-flex items-center gap-1 underline">

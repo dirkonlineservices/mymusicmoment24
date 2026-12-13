@@ -532,7 +532,7 @@ function TermsDe() {
           (1) Die Präsentation der Produkte und Dienstleistungen auf der Website stellt kein rechtlich bindendes Angebot, sondern eine unverbindliche Aufforderung zur Bestellung dar.
         </p>
         <p>
-          (2) Durch Durchlaufen des Konfigurators, Ausfüllen der erforderlichen Angaben, Akzeptieren der Vertragsbedingungen und Anklicken des abschließenden Zahlungs-Buttons im Checkout (z. B. via PayPal oder Kreditkarte) gibt der Kunde ein verbindliches Angebot zum Abschluss eines Vertrages ab. Bei der Trauerbegleitung gibt der Kunde sein Angebot ab, indem er das Bestellformular ausfüllt und auf „Weiter zur Zahlung“ oder „Zahlungspflichtig bestellen“ klickt.
+          (2) Durch Durchlaufen des Konfigurators, Ausfüllen der erforderlichen Angaben, Akzeptieren der Vertragsbedingungen und Anklicken des abschließenden Zahlungs-Buttons im Checkout (z. B. via PayPal oder Kreditkarte) gibt der Kunde ein verbindliches Angebot zum Abschluss eines Vertrages ab. Bei der Trauerbegleitung gibt der Kunde sein Angebot ab, indem er das Bestellformular ausfüllt und auf „Weiter zu PayPal“, „Weiter zur Zahlung“ oder „Zahlungspflichtig bestellen“ klickt.
         </p>
         <p>
           (3) Der Vertrag kommt zustande, sobald der Anbieter das Angebot des Kunden durch eine Bestellbestätigung per E-Mail annimmt oder unmittelbar mit der Ausführung des Auftrags beginnt.
@@ -561,7 +561,7 @@ function TermsDe() {
           (2) <strong>Hinweis zur Umsatzsteuer:</strong> Gemäß § 19 UStG (Besteuerung der Kleinunternehmer) wird keine Umsatzsteuer erhoben und folglich nicht gesondert ausgewiesen.
         </p>
         <p>
-          (3) Dem Kunden stehen die im Checkout-Prozess angegebenen Zahlungsmethoden zur Verfügung (insbesondere PayPal, Kreditkarte, Debitkarte, Apple Pay, Google Pay sowie Überweisung). Bei der Trauerbegleitung stehen Kreditkarte und Online-Zahlung über Stripe sowie Überweisung zur Verfügung. Die Vergütung ist mit Vertragsschluss im Voraus fällig.
+          (3) Dem Kunden stehen die im Checkout-Prozess angegebenen Zahlungsmethoden zur Verfügung (insbesondere PayPal, Kreditkarte, Debitkarte, Apple Pay, Google Pay sowie Überweisung). Bei der Trauerbegleitung stehen PayPal, Kreditkarte und Online-Zahlung über Stripe (auch Apple Pay und Google Pay) sowie Überweisung zur Verfügung. Die Vergütung ist mit Vertragsschluss im Voraus fällig.
         </p>
         <p>
           (4) Etwaige Aktions- oder Rabattcodes sind vor Abschluss des Bezahlvorgangs im dafür vorgesehenen Feld einzugeben. Ein nachträgliches Verrechnen nach Zahlungsabschluss ist nicht möglich.
