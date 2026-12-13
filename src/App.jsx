@@ -6,6 +6,7 @@ const LegalPage = lazy(() => import("./views/LegalPage"));
 const StreamingReleasePage = lazy(() => import("./views/StreamingReleasePage"));
 const SupportPage = lazy(() => import("./views/SupportPage"));
 const TrauerPage = lazy(() => import("./views/TrauerPage"));
+const WithdrawalPage = lazy(() => import("./views/WithdrawalPage"));
 const B2BPage = lazy(() => import("./views/B2BPage"));
 const ChristmasDealPage = lazy(() => import("./views/ChristmasDealPage"));
 const PayPalCheckout = lazy(() => import("./components/PayPalCheckout"));
@@ -70,6 +71,8 @@ function matchRoute(path, hash) {
     hash === "#/spotify-release"
   ) {
     return ({ view: "streaming", slug: null });
+  } else if (path === "/vertrag-widerrufen") {
+    return ({ view: "withdrawal", slug: null });
   } else if (path === "/trauerbegleitung") {
     // DRAFT, not linked, noindex
     return ({ view: "trauer", slug: null });
@@ -282,6 +285,8 @@ function AppMain() {
       )}
 
       {currentRoute.view === "trauer" && <TrauerPage onBackToHome={() => navigateToHome()} />}
+
+      {currentRoute.view === "withdrawal" && <WithdrawalPage onBackToHome={() => navigateToHome()} />}
 
       {currentRoute.view === "b2b" && (
         <B2BPage

@@ -186,7 +186,7 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
   };
 
   return (
-    <section id="konfigurator" className="w-full max-w-5xl mx-auto my-12 sm:my-20 px-4 scroll-mt-20">
+    <section id="konfigurator" className="w-full max-w-6xl mx-auto my-12 sm:my-20 px-4 scroll-mt-20">
       {/* Outer Section Header */}
       <div className="text-center mb-8 sm:mb-12">
         <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200/80 px-4 py-1.5 rounded-full mb-3 shadow-sm">
@@ -590,8 +590,8 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
         )}
 
         {/* Trust & Benefits Footer */}
-        <div className="mt-8 pt-6 border-t border-stone-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] sm:text-xs text-stone-600 text-center relative z-10">
-          <div className="flex items-center justify-center gap-1.5 font-medium">
+        <div className="mt-8 pt-6 border-t border-stone-200 grid grid-cols-1 sm:grid-cols-4 gap-2.5 sm:gap-3 text-xs text-stone-600 text-left sm:text-center relative z-10">
+          <div className="flex items-center justify-start sm:justify-center gap-1.5 font-medium">
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
             {promo ? (
               <span>
@@ -605,15 +605,15 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
               <span>{t("configurator.trustBar.fixedPrice")}</span>
             )}
           </div>
-          <div className="flex items-center justify-center gap-1.5 font-medium">
+          <div className="flex items-center justify-start sm:justify-center gap-1.5 font-medium">
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
             <span>{t("configurator.trustBar.fastDelivery")}</span>
           </div>
-          <div className="flex items-center justify-center gap-1.5 font-medium">
+          <div className="flex items-center justify-start sm:justify-center gap-1.5 font-medium">
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
             <span>{t("configurator.trustBar.freeRevision")}</span>
           </div>
-          <div className="flex items-center justify-center gap-1.5 font-medium">
+          <div className="flex items-center justify-start sm:justify-center gap-1.5 font-medium">
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
             <span>{t("configurator.trustBar.privateRights")}</span>
           </div>

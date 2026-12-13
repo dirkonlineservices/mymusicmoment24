@@ -218,7 +218,7 @@ export default function AudioPlayer() {
   const progressPercent = duration > 0 ? Math.min((currentTime / duration) * 100, 100) : 0;
 
   return (
-    <section id="hoerproben" className="w-full max-w-4xl mx-auto my-12 sm:my-20 px-4">
+    <section id="hoerproben" className="w-full max-w-6xl mx-auto my-12 sm:my-20 px-4">
       <div className="bg-white border border-stone-200 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-xl shadow-stone-200/50 backdrop-blur-sm">
         
         {/* Header */}

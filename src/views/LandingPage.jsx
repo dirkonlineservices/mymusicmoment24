@@ -201,7 +201,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       {/* Weihnachts-Banner (mit Aktionscode, solange einer gilt) */}
       {xmasDaysLeft !== null ? (
         <div className="bg-gradient-to-r from-red-700 via-red-600 to-red-700 text-white">
-          <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm text-center">
+          <div className="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm text-center">
             <span className="inline-flex items-center gap-1.5 font-black uppercase tracking-wider text-[11px] bg-white/15 px-2 py-0.5 rounded">
               <Gift className="w-3.5 h-3.5" /> {t("home.xmasBadge")}
             </span>
@@ -217,7 +217,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       ) : null}
       {/* Top Header / Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           
           {/* Brand Logo */}
           <a href={lp("/")} className="flex items-center gap-2.5 sm:gap-3 group xl:min-w-[235px]">
@@ -469,7 +469,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       <section className="relative overflow-hidden">
         <div className="absolute -top-32 right-0 w-[500px] sm:w-[800px] h-[500px] sm:h-[800px] bg-gradient-to-bl from-amber-300/25 via-orange-200/15 to-transparent rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto px-4 pt-8 pb-12 sm:pt-14 sm:pb-16 grid lg:grid-cols-2 gap-8 lg:gap-12 items-center relative z-10">
+        <div className="max-w-6xl mx-auto px-4 pt-8 pb-12 sm:pt-14 sm:pb-16 grid lg:grid-cols-2 gap-8 lg:gap-12 items-center relative z-10">
           <div className="space-y-5 sm:space-y-6 text-center lg:text-left">
             <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200/80 px-3.5 py-1.5 rounded-full shadow-sm">
               <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-600" />
@@ -565,7 +565,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       </section>
 
       {/* Anlässe: Einstieg direkt in den Konfigurator */}
-      <section id="shop" className="max-w-7xl mx-auto px-4 my-10 sm:my-16 scroll-mt-20">
+      <section id="shop" className="max-w-6xl mx-auto px-4 my-10 sm:my-16 scroll-mt-20">
         <div className="text-center mb-8">
           <h2 className="text-2xl sm:text-4xl font-extrabold text-stone-900 tracking-tight mb-2">{t("home.occasionsTitle")}</h2>
           <p className="text-stone-600 text-sm sm:text-base">{t("home.occasionsSubtitle")}</p>
@@ -595,7 +595,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                 </span>
               </div>
               <div className="p-3.5 sm:p-5">
-                <h3 className="font-bold text-sm sm:text-lg text-stone-900 truncate">{t(`home.occasions.${id}.label`)}</h3>
+                <h3 className="font-bold text-sm sm:text-lg text-stone-900 leading-snug">{t(`home.occasions.${id}.label`)}</h3>
                 <p className="text-xs sm:text-sm text-stone-600 mt-0.5 leading-snug min-h-[2.5rem]">{t(`home.occasions.${id}.desc`)}</p>
                 <span className="mt-2.5 inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-amber-700 group-hover:gap-2 transition-all">
                   {t("home.occasionsCta")} <ChevronRight className="w-4 h-4" />
@@ -640,10 +640,10 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
           <GoogleRating className="justify-center mt-4" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <div className="flex flex-wrap justify-center gap-5 sm:gap-6">
           
           {/* Review Tanja */}
-          <div className="bg-white border border-stone-200 rounded-2xl sm:rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-lg shadow-stone-200/50 hover:shadow-xl transition">
+          <div className="w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] bg-white border border-stone-200 rounded-2xl sm:rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-lg shadow-stone-200/50 hover:shadow-xl transition">
             <div>
               <div className="flex items-center gap-1 text-amber-400 mb-3.5">
                 {[...Array(5)].map((_, i) => (
@@ -669,7 +669,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
           </div>
 
           {/* Review Jörn */}
-          <div className="bg-white border border-stone-200 rounded-2xl sm:rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-lg shadow-stone-200/50 hover:shadow-xl transition">
+          <div className="w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] bg-white border border-stone-200 rounded-2xl sm:rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-lg shadow-stone-200/50 hover:shadow-xl transition">
             <div>
               <div className="flex items-center gap-1 text-amber-400 mb-3.5">
                 {[...Array(5)].map((_, i) => (
@@ -696,7 +696,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
 
           {/* Google-Rezensionen (nur sichtbar, bewusst ohne Schema-Auszeichnung) */}
           {googleReviews.map((review) => (
-            <div key={review.name} className="bg-white border border-stone-200 rounded-2xl sm:rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-lg shadow-stone-200/50 hover:shadow-xl transition">
+            <div key={review.name} className="w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] bg-white border border-stone-200 rounded-2xl sm:rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-lg shadow-stone-200/50 hover:shadow-xl transition">
               <div>
                 <div className="flex items-center gap-1 text-amber-400 mb-3.5">
                   {[...Array(5)].map((_, i) => (
@@ -724,7 +724,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       </section>
 
       {/* Preis & Leistungen */}
-      <section id="preise" className="max-w-5xl mx-auto px-4 my-12 sm:my-20 scroll-mt-20">
+      <section id="preise" className="max-w-6xl mx-auto px-4 my-12 sm:my-20 scroll-mt-20">
         <div className="bg-white border-2 border-amber-300 rounded-3xl shadow-2xl shadow-amber-900/10 overflow-hidden grid md:grid-cols-5">
           <div className="md:col-span-3 p-6 sm:p-10">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">{t("home.priceTitle")}</h2>
@@ -777,7 +777,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       </section>
 
       {/* Geschenkgutschein */}
-      <section id="gutschein" className="max-w-5xl mx-auto px-4 my-12 sm:my-16 scroll-mt-20">
+      <section id="gutschein" className="max-w-6xl mx-auto px-4 my-12 sm:my-16 scroll-mt-20">
         <div className="bg-gradient-to-br from-red-50 via-white to-amber-50 border border-red-200 rounded-3xl shadow-xl shadow-red-900/5 overflow-hidden grid md:grid-cols-5 items-center">
           <div className="md:col-span-3 p-6 sm:p-10 space-y-4">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-red-700 bg-red-100 px-2.5 py-1 rounded-full">
@@ -817,19 +817,19 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       {/* Konfigurator */}
       <Configurator onOpenCheckout={onOpenCheckout} />
       {/* FAQ */}
-      <section id="faq" className="max-w-3xl mx-auto my-12 sm:my-20 px-4">
+      <section id="faq" className="max-w-6xl mx-auto my-12 sm:my-20 px-4">
         <div className="text-center mb-8 sm:mb-10">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 mb-2">{t("faq.title")}</h2>
           <p className="text-stone-600 text-xs sm:text-sm">{t("faq.subtitle")}</p>
         </div>
 
-        <div className="space-y-3">
+        <div className="lg:columns-2 gap-3">
           {faqs.map((faq, idx) => {
             const isOpen = activeFaq === idx;
             return (
               <div
                 key={idx}
-                className="bg-white border border-stone-200 hover:border-amber-400 rounded-2xl overflow-hidden shadow-sm transition"
+                className="mb-3 break-inside-avoid bg-white border border-stone-200 hover:border-amber-400 rounded-2xl overflow-hidden shadow-sm transition"
               >
                 <button
                   onClick={() => setActiveFaq(isOpen ? null : idx)}
@@ -850,7 +850,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       </section>
 
       {/* Ratgeber-Hinweis */}
-      <section className="max-w-5xl mx-auto my-12 sm:my-16 px-4">
+      <section className="max-w-6xl mx-auto my-12 sm:my-16 px-4">
         <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50/60 border-2 border-amber-200 rounded-2xl sm:rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 shadow-xl shadow-amber-900/5">
           <div className="space-y-1.5 text-center sm:text-left">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 uppercase tracking-wider">
@@ -874,7 +874,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       </section>
 
       {/* Abschluss-CTA */}
-      <section className="max-w-5xl mx-auto px-4 my-12 sm:my-20">
+      <section className="max-w-6xl mx-auto px-4 my-12 sm:my-20">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-stone-900 via-stone-800 to-amber-900 text-white p-8 sm:p-14 text-center shadow-2xl">
           <div className="absolute -top-20 -right-20 w-72 h-72 bg-amber-400/20 rounded-full blur-3xl pointer-events-none" />
           <Music className="w-10 h-10 text-amber-400 mx-auto mb-4" />
@@ -882,7 +882,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
           <p className="text-stone-300 text-sm sm:text-lg max-w-xl mx-auto mb-7">{t("home.finalText")}</p>
           <a
             href="#konfigurator"
-            className="inline-flex px-8 py-4 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-500 hover:to-yellow-500 text-slate-950 font-black rounded-2xl shadow-xl shadow-amber-500/30 items-center gap-2 transition active:scale-95"
+            className="inline-flex whitespace-nowrap px-6 sm:px-8 py-4 text-sm sm:text-base bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-500 hover:to-yellow-500 text-slate-950 font-black rounded-2xl shadow-xl shadow-amber-500/30 items-center gap-2 transition active:scale-95"
           >
             <span>{t("home.finalCta")}</span>
             <ArrowRight className="w-5 h-5" />
@@ -891,7 +891,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       </section>
       {/* Comprehensive 4-Column Footer */}
       <footer className="bg-slate-950 border-t border-slate-900 pt-16 pb-28 sm:pb-16 text-slate-400 text-xs sm:text-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-slate-900">
             {/* Col 1: Brand & E-E-A-T */}
             <div className="space-y-4">
@@ -939,6 +939,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                     <a href={lp(`/${guide.slug}`)} className="hover:text-white transition">{language === "en" ? guide.labelEn : guide.label}</a>
                   </li>
                 ))}
+                <li><a href="/trauerbegleitung" className="hover:text-white transition">{t("footer.trauer", "Abschiedsworte für die Trauerfeier")}</a></li>
                 <li><a href="#gutschein" className="hover:text-white transition">{t("footer.giftVoucher")}</a></li>
               </ul>
             </div>
@@ -1012,6 +1013,12 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                   </li>
                 ))}
                 <li>
+                  <a href={lp("/vertrag-widerrufen")} className="hover:text-white font-medium transition text-left flex items-center gap-1.5">
+                    <span aria-hidden="true">✍️</span>
+                    <span>{t("footer.withdrawContract", "Vertrag widerrufen")}</span>
+                  </a>
+                </li>
+                <li>
                   <button onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))} className="hover:text-amber-400 transition text-left underline decoration-dotted flex items-center gap-1.5">
                     <span>🍪</span>
                     <span>{t("footer.cookieSettings")}</span>
@@ -1050,13 +1057,11 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
           </div>
 
           {/* Accepted payment methods: own row, so the logos never squeeze the copyright */}
-          <div className="py-6 border-b border-slate-900 flex flex-col md:flex-row md:items-center gap-3 md:gap-6">
-            <div className="shrink-0">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-amber-400">
-                {t("footer.paymentTitle", "Sichere Zahlungsarten")}
-              </h3>
-              <p className="text-[11px] text-slate-400 mt-1">{t("footer.paymentHint", "PayPal, Karte, Klarna und mehr")}</p>
-            </div>
+          <div className="py-6 border-b border-slate-900 flex flex-col gap-3">
+            <h3 className="font-bold text-xs uppercase tracking-wider text-amber-400">
+              {t("footer.paymentTitle", "Sichere Zahlungsarten")}
+              <span className="ml-2 normal-case tracking-normal font-normal text-[11px] text-slate-400">{t("footer.paymentHint", "PayPal, Karte, Klarna und mehr")}</span>
+            </h3>
             <PaymentBadges />
           </div>
 

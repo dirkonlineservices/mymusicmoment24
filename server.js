@@ -1066,6 +1066,125 @@ app.post("/api/trauer-paypal-bestaetigen", async (req, res) => {
   }
 });
 
+// ---------------------------------------------------------------------------
+// Widerrufsbutton (§ 356a BGB, seit 19.06.2026): online "Vertrag widerrufen" → "Widerruf bestätigen".
+// Stores the declaration and sends an immediate confirmation of receipt (durable medium = e-mail).
+// ---------------------------------------------------------------------------
+const WITHDRAWAL_PRODUCTS = {
+  song: "Persönlicher Song",
+  trauer: "Abschiedsworte für die Trauerfeier",
+  gutschein: "Geschenkgutschein",
+  streaming: "Veröffentlichung auf Spotify & Co.",
+  sonstiges: "Sonstiges",
+};
+const withdrawalHits = new Map(); // ip -> timestamps, simple abuse guard
+
+function withdrawalDataFile() {
+  const dataDir = path.join(__dirname, "data");
+  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+  return path.join(dataDir, "widerrufe.json");
+}
+
+function saveWithdrawal(entry) {
+  const file = withdrawalDataFile();
+  let list = [];
+  if (fs.existsSync(file)) { try { list = JSON.parse(fs.readFileSync(file, "utf8")); } catch { list = []; } }
+  list.push(entry);
+  fs.writeFileSync(file, JSON.stringify(list, null, 2), "utf8");
+}
+
+app.post("/api/widerruf", async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (body.website) return res.json({ success: true }); // honeypot
+
+    const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+    const now = Date.now();
+    const recent = (withdrawalHits.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
+    if (recent.length >= 5) {
+      return res.status(429).json({ success: false, error: "Zu viele Anfragen. Bitte versuchen Sie es später erneut oder schreiben Sie an info@mymusicmoment24.de." });
+    }
+    withdrawalHits.set(ip, [...recent, now]);
+
+    const clip = (v, max) => String(v ?? "").trim().slice(0, max);
+    const entry = {
+      name: clip(body.name, 120),
+      email: clip(body.email, 160),
+      orderId: clip(body.orderId, 80),
+      orderDate: clip(body.orderDate, 40),
+      product: WITHDRAWAL_PRODUCTS[body.product] ? body.product : "sonstiges",
+      message: clip(body.message, 2000),
+    };
+    if (!entry.name || !entry.email) {
+      return res.status(400).json({ success: false, error: "Bitte geben Sie Ihren Namen und Ihre E-Mail-Adresse an." });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entry.email)) {
+      return res.status(400).json({ success: false, error: "Bitte geben Sie eine gültige E-Mail-Adresse an." });
+    }
+    if (body.confirmed !== true) {
+      return res.status(400).json({ success: false, error: "Bitte bestätigen Sie den Widerruf." });
+    }
+    entry.id = `WR-${now.toString(36).toUpperCase()}`;
+    entry.receivedAt = new Date(now).toISOString();
+    saveWithdrawal(entry);
+
+    const receivedText = new Date(now).toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "long", timeStyle: "short" }) + " Uhr";
+    const productLabel = WITHDRAWAL_PRODUCTS[entry.product];
+    console.log(`\n↩️ [WIDERRUF] ${entry.id} | ${productLabel} | ${entry.orderId || "ohne Bestellnummer"}`);
+
+    let mailSent = false;
+    const transporter = getMailTransporter();
+    if (transporter) {
+      const smtpUser = process.env.SMTP_USER || "info@mymusicmoment24.de";
+      const e = escapeHtml;
+      const row = (label, value) => `<p style="margin:0 0 6px;"><strong>${label}:</strong> ${value ? e(value) : "–"}</p>`;
+      const details = `
+        <div style="background:#f5f5f4;border:1px solid #e7e5e4;padding:16px;border-radius:8px;">
+          ${row("Name", entry.name)}
+          ${row("E-Mail", entry.email)}
+          ${row("Bestellung", productLabel)}
+          ${row("Bestellnummer", entry.orderId)}
+          ${row("Bestelldatum", entry.orderDate)}
+          ${row("Eingegangen am", receivedText)}
+          ${row("Vorgangsnummer", entry.id)}
+        </div>
+        ${entry.message ? `<div style="margin-top:16px;white-space:pre-wrap;line-height:1.6;">${e(entry.message)}</div>` : ""}`;
+      try {
+        await transporter.sendMail({
+          from: `"MyMusicMoment24" <${smtpUser}>`,
+          to: entry.email,
+          subject: `Eingangsbestätigung Ihres Widerrufs (${entry.id})`,
+          html: `
+          <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;line-height:1.6;">
+            <p>Guten Tag ${e(entry.name)},</p>
+            <p>wir bestätigen den Eingang Ihres Widerrufs am ${receivedText}.</p>
+            ${details}
+            <p style="margin-top:16px;">Wir prüfen Ihren Widerruf und melden uns bei Ihnen. Besteht das Widerrufsrecht, erstatten wir Ihre Zahlung spätestens innerhalb von 14 Tagen über dieselbe Zahlungsart.</p>
+            <p>Bei Fragen antworten Sie einfach auf diese E-Mail.</p>
+            <p style="margin-top:24px;">Mit freundlichen Grüßen<br>Ihr Team von MyMusicMoment24</p>
+            <p style="font-size:12px;color:#a8a29e;">DS Online Services – Dirk Schmetzer · Riedgrasweg 30 · 70599 Stuttgart · info@mymusicmoment24.de</p>
+          </div>`,
+        });
+        mailSent = true;
+        await transporter.sendMail({
+          from: `"MyMusicMoment24" <${smtpUser}>`,
+          to: ["info@mymusicmoment24.de", "dirk.online.services@gmail.com"],
+          replyTo: entry.email,
+          subject: `[WIDERRUF] ${productLabel}: ${entry.name}${entry.orderId ? ` (${entry.orderId})` : ""}`,
+          html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#292524;"><h2 style="margin:0 0 16px;">Widerruf eingegangen</h2>${details}<p style="margin-top:16px;">Bestätigung an den Kunden: ${mailSent ? "gesendet" : "nicht gesendet"}.</p></div>`,
+        });
+      } catch (mailErr) {
+        console.error("⚠️ Fehler beim Mailversand (Widerruf):", mailErr.message);
+      }
+    }
+
+    res.json({ success: true, id: entry.id, receivedAt: entry.receivedAt, mailSent });
+  } catch (error) {
+    console.error("Fehler beim Widerruf:", error.message);
+    res.status(500).json({ success: false, error: "Der Widerruf konnte nicht gespeichert werden. Bitte schreiben Sie uns an info@mymusicmoment24.de." });
+  }
+});
+
 // 1. Standard / PayPal Order Endpoint
 app.post("/api/orders", async (req, res) => {
   try {

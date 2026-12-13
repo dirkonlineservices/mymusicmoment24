@@ -18,6 +18,7 @@ export const STATIC_PATHS = {
   "/datenschutz": "/en/privacy",
   "/agb": "/en/terms",
   "/widerruf": "/en/withdrawal",
+  "/vertrag-widerrufen": "/en/withdraw-contract",
 };
 
 // Ratgeber: deutscher Slug → englischer Slug (englische Texte in content/blog/en)

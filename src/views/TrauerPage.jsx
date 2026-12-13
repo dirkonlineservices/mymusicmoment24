@@ -29,6 +29,62 @@ const AUDIOBOOKS = [
   },
 ];
 
+// Small, calm flags for the service area (Germany, Austria, Switzerland)
+function Flag({ country }) {
+  const common = "h-3 rounded-[2px] ring-1 ring-stone-300/70 shrink-0";
+  if (country === "ch") {
+    return (
+      <svg viewBox="0 0 32 32" className={`w-3 ${common}`} aria-hidden="true">
+        <rect width="32" height="32" fill="#D52B1E" />
+        <rect x="13" y="6" width="6" height="20" fill="#fff" />
+        <rect x="6" y="13" width="20" height="6" fill="#fff" />
+      </svg>
+    );
+  }
+  const stripes = country === "de" ? ["#000", "#DD0000", "#FFCE00"] : ["#C8102E", "#fff", "#C8102E"];
+  return (
+    <svg viewBox="0 0 30 18" className={`w-[18px] ${common}`} aria-hidden="true">
+      {stripes.map((c, i) => <rect key={i} y={i * 6} width="30" height="6" fill={c} />)}
+    </svg>
+  );
+}
+
+function ServiceArea({ className = "" }) {
+  return (
+    <p className={`inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-stone-600 ${className}`}>
+      {[["de", "Deutschland"], ["at", "Österreich"], ["ch", "Schweiz"]].map(([code, name]) => (
+        <span key={code} className="inline-flex items-center gap-1.5">
+          <Flag country={code} />
+          {name}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+// Quiet image for the process column: a voice line fading into music
+function VoiceVisual() {
+  const bars = [6, 10, 16, 24, 18, 30, 22, 36, 28, 40, 26, 34, 20, 30, 16, 24, 12, 18, 10, 14, 8, 10, 6, 8];
+  return (
+    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-stone-800 via-stone-900 to-stone-950 p-7 text-stone-100 shadow-xl">
+      <div className="absolute -top-16 -right-10 h-48 w-48 rounded-full bg-amber-200/15 blur-3xl" aria-hidden="true" />
+      <svg viewBox="0 0 240 60" className="relative w-full h-16" aria-hidden="true">
+        {bars.map((h, i) => (
+          <rect key={i} x={i * 10 + 2} y={30 - h / 2} width="4" height={h} rx="2" fill="#f5e6c8" opacity={0.35 + (i < 12 ? i / 24 : (24 - i) / 24)} />
+        ))}
+      </svg>
+      <p className="relative mt-5 font-serif text-xl leading-snug">Ihre Erinnerungen. Eine ruhige Stimme, die sie trägt.</p>
+      <p className="relative mt-2 text-sm text-stone-400">Gesprochen von einer echten Frauenstimme, unterlegt mit ruhiger Musik.</p>
+    </div>
+  );
+}
+
+const DELIVERABLES = [
+  "MP3-Datei per E-Mail",
+  "Auf Wunsch als WAV-Datei in Studioqualität",
+  "Passend für Handy, Lautsprecherbox oder die Anlage des Bestatters",
+];
+
 // Candle photo (Canva, 1080x1440)
 function CandleVisual() {
   return (
@@ -185,7 +241,11 @@ const FAQ = [
   },
   {
     q: "Wie erhalte ich die Aufnahme?",
-    a: "Als Audiodatei, die Sie per E-Mail bekommen. Sie können sie dem Bestatter geben oder bei der Feier selbst abspielen.",
+    a: "Als MP3-Datei per E-Mail. Auf Wunsch bekommen Sie sie auch als WAV-Datei in Studioqualität, zum Beispiel wenn der Bestatter das wünscht. Sie können die Datei dem Bestatter geben oder bei der Feier selbst abspielen.",
+  },
+  {
+    q: "Bieten Sie das auch in Österreich und der Schweiz an?",
+    a: "Ja. Wir begleiten Familien in Deutschland, Österreich und der Schweiz. Das Telefonat, der Text und die Aufnahme sind auf Deutsch. Bezahlt wird in Euro, aus der Schweiz am einfachsten per Karte oder PayPal.",
   },
 ];
 
@@ -283,9 +343,10 @@ export default function TrauerPage({ onBackToHome }) {
       </header>
 
       {/* Hero */}
-      <section className="max-w-6xl mx-auto px-4 pt-12 pb-14 grid lg:grid-cols-[1.2fr_1fr] gap-10 items-center">
+      <section className="max-w-5xl mx-auto px-4 pt-12 pb-14 grid lg:grid-cols-[1.2fr_1fr] gap-10 items-center">
         <div className="text-center lg:text-left">
-        <p className="text-xs uppercase tracking-[0.2em] text-stone-500 mb-5">Trauerbegleitung</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-stone-500">Trauerbegleitung</p>
+        <ServiceArea className="mt-2 mb-5" />
         <h1 className="font-serif text-4xl sm:text-5xl text-stone-900 leading-tight">
           Abschiedsworte für die Trauerfeier
         </h1>
@@ -327,10 +388,26 @@ export default function TrauerPage({ onBackToHome }) {
 
       {/* Process */}
       <section className="bg-white border-y border-stone-200">
-        <div className="max-w-3xl mx-auto px-4 py-16">
-          <h2 className="font-serif text-3xl text-stone-900 text-center">So entsteht Ihre Aufnahme</h2>
-          <p className="mt-3 text-center text-stone-600">Fünf Schritte. Bei jedem Schritt entscheiden Sie mit.</p>
-          <ol className="mt-12 space-y-8">
+        <div className="max-w-5xl mx-auto px-4 py-16 grid lg:grid-cols-[1fr_1.6fr] gap-10 lg:gap-16">
+          <div className="text-center lg:text-left lg:sticky lg:top-24 self-start">
+            <h2 className="font-serif text-3xl text-stone-900">So entsteht Ihre Aufnahme</h2>
+            <p className="mt-3 text-stone-600">Fünf Schritte. Bei jedem Schritt entscheiden Sie mit.</p>
+            <div className="mt-8 hidden sm:block text-left">
+              <VoiceVisual />
+            </div>
+            <div className="mt-6 rounded-2xl border border-stone-200 bg-[#f7f5f1] p-6 text-left">
+              <p className="font-semibold text-stone-900">Das erhalten Sie</p>
+              <ul className="mt-3 space-y-2.5 text-sm text-stone-700">
+                {DELIVERABLES.map((item) => (
+                  <li key={item} className="flex gap-2.5">
+                    <Check className="w-4 h-4 mt-0.5 shrink-0 text-stone-500" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <ol className="space-y-8">
             {STEPS.map(({ icon: Icon, title, text }, i) => (
               <li key={title} className="flex gap-5">
                 <div className="flex flex-col items-center">
@@ -379,7 +456,7 @@ export default function TrauerPage({ onBackToHome }) {
               <p className={`mt-1 text-xs ${featured ? "text-stone-400" : "text-stone-500"}`}>gemäß § 19 UStG ohne Umsatzsteuer</p>
               <p className={`mt-4 text-sm leading-relaxed ${featured ? "text-stone-300" : "text-stone-600"}`}>{note}</p>
               <ul className={`mt-5 space-y-2 text-sm ${featured ? "text-stone-200" : "text-stone-700"}`}>
-                {["Persönliches Telefonat", "Text von einer Trauerrednerin", "Gesprochen von unserer Sprecherin", "Hinterlegt mit ruhiger Musik"].map((item) => (
+                {["Persönliches Telefonat", "Text von einer Trauerrednerin", "Gesprochen von unserer Sprecherin", "Hinterlegt mit ruhiger Musik", "Audiodatei als MP3, auf Wunsch WAV"].map((item) => (
                   <li key={item} className="flex gap-2">
                     <Check className="w-4 h-4 mt-0.5 shrink-0" />
                     <span>{item}</span>
@@ -399,12 +476,12 @@ export default function TrauerPage({ onBackToHome }) {
       </section>
 
       {/* When */}
-      <section className="max-w-3xl mx-auto px-4 pb-16">
+      <section className="max-w-5xl mx-auto px-4 pb-16">
         <h2 className="font-serif text-3xl text-stone-900 text-center">Für Urnenbeisetzung, Trauerfeier und Abschied am Sarg</h2>
-        <ul className="mt-8 space-y-3">
+        <ul className="mt-8 grid sm:grid-cols-2 gap-3">
           {OCCASIONS.map((item) => (
-            <li key={item} className="flex gap-3 rounded-xl bg-white border border-stone-200 px-5 py-4 text-stone-700">
-              <Headphones className="w-5 h-5 mt-0.5 shrink-0 text-stone-400" />
+            <li key={item} className="flex items-center gap-3 rounded-xl bg-white border border-stone-200 px-5 py-4 sm:min-h-[5.5rem] text-stone-700">
+              <Headphones className="w-5 h-5 shrink-0 text-stone-400" />
               <span>{item}</span>
             </li>
           ))}
@@ -450,14 +527,14 @@ export default function TrauerPage({ onBackToHome }) {
       </section>
 
       {/* FAQ */}
-      <section className="max-w-3xl mx-auto px-4 pb-16">
+      <section className="max-w-5xl mx-auto px-4 pb-16">
         <h2 className="font-serif text-3xl text-stone-900 text-center">Häufige Fragen</h2>
-        <div className="mt-8 divide-y divide-stone-200 rounded-2xl bg-white border border-stone-200">
+        <div className="mt-8 lg:columns-2 gap-3">
           {FAQ.map(({ q, a }, i) => (
-            <div key={q}>
+            <div key={q} className="mb-3 break-inside-avoid rounded-2xl bg-white border border-stone-200">
               <button
                 onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left font-medium text-stone-900"
+                className="w-full flex items-center justify-between gap-4 px-6 py-5 lg:min-h-[5.5rem] text-left font-medium text-stone-900"
                 aria-expanded={openFaq === i}
               >
                 <span>{q}</span>
@@ -470,7 +547,7 @@ export default function TrauerPage({ onBackToHome }) {
       </section>
 
       {/* Order form: pay first, then we call */}
-      <section id="rueckruf" className="max-w-3xl mx-auto px-4 pb-16 scroll-mt-20">
+      <section id="rueckruf" className="max-w-5xl mx-auto px-4 pb-16 scroll-mt-20">
         <div className="rounded-2xl bg-white border border-stone-200 p-6 sm:p-10">
           <h2 className="font-serif text-3xl text-stone-900 text-center">Bestellen</h2>
           <p className="mt-3 text-center text-stone-600">
@@ -636,7 +713,7 @@ export default function TrauerPage({ onBackToHome }) {
           )}
         </div>
       </section>
-      <SiteFooter contactEmail={CONTACT_EMAIL} />
+      <SiteFooter contactEmail={CONTACT_EMAIL} width="max-w-5xl" />
     </div>
   );
 }
