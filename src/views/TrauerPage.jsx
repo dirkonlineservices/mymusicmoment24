@@ -387,7 +387,7 @@ export default function TrauerPage({ onBackToHome }) {
       </section>
 
       {/* Process */}
-      <section className="bg-white border-y border-stone-200">
+      <section id="ablauf" className="bg-white border-y border-stone-200 scroll-mt-20">
         <div className="max-w-5xl mx-auto px-4 py-16 grid lg:grid-cols-[1fr_1.6fr] gap-10 lg:gap-16">
           <div className="text-center lg:text-left lg:sticky lg:top-24 self-start">
             <h2 className="font-serif text-3xl text-stone-900">So entsteht Ihre Aufnahme</h2>
@@ -527,7 +527,7 @@ export default function TrauerPage({ onBackToHome }) {
       </section>
 
       {/* FAQ */}
-      <section className="max-w-5xl mx-auto px-4 pb-16">
+      <section id="faq" className="max-w-5xl mx-auto px-4 pb-16 scroll-mt-20">
         <h2 className="font-serif text-3xl text-stone-900 text-center">Häufige Fragen</h2>
         <div className="mt-8 lg:columns-2 gap-3">
           {FAQ.map(({ q, a }, i) => (
@@ -713,7 +713,7 @@ export default function TrauerPage({ onBackToHome }) {
           )}
         </div>
       </section>
-      <SiteFooter contactEmail={CONTACT_EMAIL} width="max-w-5xl" />
+      <SiteFooter variant="trauer" contactEmail={CONTACT_EMAIL} width="max-w-5xl" />
     </div>
   );
 }
