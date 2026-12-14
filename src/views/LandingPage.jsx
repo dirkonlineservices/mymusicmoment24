@@ -7,7 +7,7 @@ import AudioPlayer from "../components/AudioPlayer";
 import Configurator from "../components/Configurator";
 import YouTubeShowcase from "../components/YouTubeShowcase";
 import SchemaJsonLd from "../components/SchemaJsonLd";
-import PaymentBadges from "../components/PaymentBadges";
+import { FooterPayments } from "../components/SiteFooter";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import WebMcpOrderForm from "../components/WebMcpOrderForm";
 import { useLanguage } from "../context/LanguageContext";
@@ -892,9 +892,9 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       {/* Comprehensive 4-Column Footer */}
       <footer className="bg-slate-950 border-t border-slate-900 pt-16 pb-28 sm:pb-16 text-slate-400 text-xs sm:text-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-slate-900">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 pb-12 border-b border-slate-900">
             {/* Col 1: Brand & E-E-A-T */}
-            <div className="space-y-4">
+            <div className="col-span-2 lg:col-span-1 space-y-4">
               <div className="flex items-center gap-3">
                 <img
                   src="/images/logo-icon.png"
@@ -902,7 +902,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                   width="32"
                   height="32"
                   loading="lazy"
-                  className="w-8 h-8 object-contain"
+                  className="w-8 h-8 object-contain shrink-0"
                 />
                 <div>
                   <span className="font-bold text-white text-lg leading-tight block">
@@ -921,7 +921,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                   href="https://www.youtube.com/@MyMusicMoment24"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-600/10 border border-red-500/20 text-red-400 text-xs font-semibold hover:bg-red-600/20 transition"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 text-xs font-semibold hover:text-white hover:border-slate-600 transition"
                 >
                   <span>YouTube: @MyMusicMoment24</span>
                 </a>
@@ -930,7 +930,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
 
             {/* Col 2: Beliebte Anlässe (echte Links für Google) */}
             <div className="space-y-3">
-              <h3 className="font-bold text-white text-xs uppercase tracking-wider text-amber-400">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-amber-400">
                 {t("footer.popularSongs")}
               </h3>
               <ul className="space-y-2 text-xs">
@@ -946,7 +946,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
 
             {/* Col 3: Service & Navigation */}
             <div className="space-y-3">
-              <h3 className="font-bold text-white text-xs uppercase tracking-wider text-amber-400">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-amber-400">
                 {t("footer.serviceGuide")}
               </h3>
               <ul className="space-y-2 text-xs">
@@ -967,34 +967,20 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                     {t("footer.aboutLink")}
                   </a>
                 </li>
-                <li>
-                  <a
-                    href={lp("/b2b")}
-                    onClick={(e) => {
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                      e.preventDefault();
-                      onNavigateB2B();
-                    }}
-                    className="hover:text-amber-400 transition text-left flex items-center gap-1.5 font-medium text-amber-400/90"
-                  >
-                    <span>💼</span>
-                    <span>{t("footer.b2bLink", "Für Agenturen & B2B")}</span>
-                  </a>
-                </li>
               </ul>
             </div>
 
             {/* Col 4: Rechtliches & Datenschutz */}
-            <div className="space-y-3">
-              <h3 className="font-bold text-white text-xs uppercase tracking-wider text-amber-400">
+            <div className="col-span-2 md:col-span-1 space-y-3">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-amber-400">
                 {t("footer.legalHeader")}
               </h3>
               <ul className="space-y-2.5 text-xs">
                 {[
-                  { type: "impressum", icon: "⚖️", label: t("footer.impressum") },
-                  { type: "datenschutz", icon: "🛡️", label: t("footer.privacy") },
-                  { type: "agb", icon: "📄", label: t("footer.terms", "AGB") },
-                  { type: "widerruf", icon: "↩️", label: t("footer.withdrawal", "Widerrufsbelehrung") },
+                  { type: "impressum", label: t("footer.impressum") },
+                  { type: "datenschutz", label: t("footer.privacy") },
+                  { type: "agb", label: t("footer.terms", "AGB") },
+                  { type: "widerruf", label: t("footer.withdrawal", "Widerrufsbelehrung") },
                 ].map((link) => (
                   <li key={link.type}>
                     <a
@@ -1005,23 +991,20 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                         e.preventDefault();
                         onNavigateLegal(link.type);
                       }}
-                      className="hover:text-white font-medium transition text-left flex items-center gap-1.5"
+                      className="hover:text-white transition text-left"
                     >
-                      <span aria-hidden="true">{link.icon}</span>
-                      <span>{link.label}</span>
+                      {link.label}
                     </a>
                   </li>
                 ))}
                 <li>
-                  <a href={lp("/vertrag-widerrufen")} className="hover:text-white font-medium transition text-left flex items-center gap-1.5">
-                    <span aria-hidden="true">✍️</span>
-                    <span>{t("footer.withdrawContract", "Vertrag widerrufen")}</span>
+                  <a href={lp("/vertrag-widerrufen")} className="hover:text-white transition text-left">
+                    {t("footer.withdrawContract", "Vertrag widerrufen")}
                   </a>
                 </li>
                 <li>
-                  <button onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))} className="hover:text-amber-400 transition text-left underline decoration-dotted flex items-center gap-1.5">
-                    <span>🍪</span>
-                    <span>{t("footer.cookieSettings")}</span>
+                  <button onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))} className="hover:text-white transition text-left underline decoration-dotted">
+                    {t("footer.cookieSettings")}
                   </button>
                 </li>
                 <li className="pt-1.5">
@@ -1034,7 +1017,6 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                     }}
                     className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 font-bold transition text-left flex items-center gap-1.5 text-xs w-fit"
                   >
-                    <span>💬</span>
                     <span>{t("footer.supportLink", "WhatsApp-Support & Hilfe")}</span>
                   </a>
                 </li>
@@ -1048,7 +1030,6 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
                     }}
                     className="px-3 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/20 font-bold transition text-left flex items-center gap-1.5 text-xs w-fit"
                   >
-                    <span>🤝</span>
                     <span>{t("footer.b2bButton", "B2B & Kooperationsanfrage")}</span>
                   </a>
                 </li>
@@ -1056,14 +1037,8 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
             </div>
           </div>
 
-          {/* Accepted payment methods: own row, so the logos never squeeze the copyright */}
-          <div className="py-6 border-b border-slate-900 flex flex-col gap-3">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-amber-400">
-              {t("footer.paymentTitle", "Sichere Zahlungsarten")}
-              <span className="ml-2 normal-case tracking-normal font-normal text-[11px] text-slate-400">{t("footer.paymentHint", "PayPal, Karte, Klarna und mehr")}</span>
-            </h3>
-            <PaymentBadges />
-          </div>
+          {/* Accepted payment methods: centred own row, equal tiles on phones */}
+          <FooterPayments />
 
           {/* Quick start (also the declarative WebMCP tool "start_song_order") */}
           <div className="py-6 border-b border-slate-900">

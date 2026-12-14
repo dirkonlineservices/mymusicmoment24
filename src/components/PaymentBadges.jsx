@@ -174,9 +174,13 @@ export const ALL_PAYMENT_BADGES = [
   SatispayBadge,
 ];
 
-export default function PaymentBadges({ className = "", badges = ALL_PAYMENT_BADGES }) {
+// layout "grid": equal tiles, 3 per row on phones, centred rows from sm up (footers).
+export default function PaymentBadges({ className = "", badges = ALL_PAYMENT_BADGES, layout = "wrap" }) {
+  const base = layout === "grid"
+    ? "grid grid-cols-3 gap-2 w-full max-w-sm mx-auto sm:max-w-none sm:flex sm:flex-wrap sm:justify-center [&>span]:w-full sm:[&>span]:w-auto"
+    : "flex flex-wrap items-center gap-1.5";
   return (
-    <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
+    <div className={`${base} ${className}`}>
       {badges.map((Logo, i) => <Logo key={i} />)}
     </div>
   );
