@@ -35,7 +35,43 @@ if (fs.existsSync(envPath)) {
 const app = express();
 const PORT = process.env.PORT || 8080;
 
+// Stripe needs the unparsed body to check the signature, so this route comes before express.json()
+app.post("/api/stripe-webhook", express.raw({ type: "application/json", limit: "1mb" }), (req, res) => handleStripeWebhook(req, res));
+
 app.use(express.json());
+
+// ---- Storage for orders and inquiries -------------------------------------------------------
+// DATA_DIR (environment) points to a folder outside the deploy directory, so a new deploy cannot
+// wipe the files. Without it the folder "data" next to server.js is used, as before.
+function dataDirPath() {
+  const dir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, "data");
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+// Reads a JSON list. An unreadable file is moved aside (never overwritten), then a new list starts.
+function readJsonList(name) {
+  const file = path.join(dataDirPath(), name);
+  if (!fs.existsSync(file)) return [];
+  try {
+    const list = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (!Array.isArray(list)) throw new Error("keine Liste");
+    return list;
+  } catch (err) {
+    const backup = file.replace(/\.json$/, `.defekt-${Date.now()}.json`);
+    fs.renameSync(file, backup);
+    console.error(`🚨 ${name} war nicht lesbar (${err.message}). Gesichert als ${path.basename(backup)}, neue Liste begonnen.`);
+    return [];
+  }
+}
+
+// Writes to a temporary file first and swaps it in, so a crash mid-write cannot leave half a file
+function writeJsonList(name, list) {
+  const file = path.join(dataDirPath(), name);
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(list, null, 2), "utf8");
+  fs.renameSync(tmp, file);
+}
 
 // 301 Permanent Redirect Map (SEO Preservation from Sitemap / Legacy URLs)
 const REDIRECT_MAP = {
@@ -272,23 +308,14 @@ async function processOrderAndSendEmails(orderData) {
   const originalOrder = orderData.orderDetails?.originalOrderNumber || "Keine Angabe";
   const notes = orderData.orderDetails?.notes || orderData.songDetailsText || "Keine besonderen Wünsche";
 
-  // Persist order in data/orders.json
-  const dataDir = path.join(__dirname, "data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-  }
-  const ordersFile = path.join(dataDir, "orders.json");
-  let orders = [];
-  if (fs.existsSync(ordersFile)) {
-    try {
-      orders = JSON.parse(fs.readFileSync(ordersFile, "utf8"));
-    } catch (err) {
-      orders = [];
+  // Persist the order. A storage problem must not stop the mails: they are the second record.
+  try {
+    const orders = readJsonList("orders.json");
+    // A payment that is already stored was handled before (page reload, or Stripe webhook plus return page)
+    if (orderData.transactionId && orders.some((o) => o.transactionId === orderData.transactionId)) {
+      console.log(`ℹ️ Bestellung ${orderData.transactionId} ist bereits gespeichert, keine zweite Verarbeitung.`);
+      return { duplicate: true };
     }
-  }
-
-  // Prevent duplicate storage
-  if (!orders.some(o => o.transactionId === orderData.transactionId)) {
     const newOrder = {
       ...orderData,
       isStreaming: Boolean(isStreaming),
@@ -309,7 +336,10 @@ async function processOrderAndSendEmails(orderData) {
       } : null,
     };
     orders.unshift(newOrder);
-    fs.writeFileSync(ordersFile, JSON.stringify(orders, null, 2), "utf8");
+    writeJsonList("orders.json", orders);
+  } catch (storeErr) {
+    console.error(`🚨 Bestellung ${orderData.transactionId || "?"} konnte nicht gespeichert werden:`, storeErr.message);
+    orderData.storageFailed = true;
   }
 
   // Attempt E-Mail Dispatch if SMTP is configured
@@ -328,6 +358,7 @@ async function processOrderAndSendEmails(orderData) {
     
     const isBankTransfer = orderData.paymentProvider === "bank_transfer";
     const isEn = orderData.locale === "en";
+    const storageNote = orderData.storageFailed ? "[NICHT GESPEICHERT, nur diese Mail] " : "";
 
     const extraStoryParts = [];
     if (orderData.orderDetails?.names && !String(orderData.songDetailsText || "").includes(orderData.orderDetails.names)) {
@@ -600,7 +631,7 @@ Notes: ${notes}</pre>
       await transporter.sendMail({
         from: `"MyMusicMoment24" <${smtpUser}>`,
         to: adminRecipients,
-        subject: adminSubject,
+        subject: storageNote + adminSubject,
         html: adminHtml,
       });
       console.log(`✉️ Benachrichtigung an Admin gesendet (${adminRecipients.join(", ")})`);
@@ -647,22 +678,14 @@ app.post("/api/b2b-inquiry", async (req, res) => {
     console.log(`Firma: ${companyName} | Ansprechpartner: ${contactName} | Typ: ${inquiryType}`);
     console.log(`Kontakt: ${email}, Tel: ${phone || 'Keine'}`);
 
-    // Persist in data/b2b_inquiries.json
-    const dataDir = path.join(__dirname, "data");
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
+    // Persist in b2b_inquiries.json
+    try {
+      const inquiries = readJsonList("b2b_inquiries.json");
+      inquiries.push(inquiryData);
+      writeJsonList("b2b_inquiries.json", inquiries);
+    } catch (storeErr) {
+      console.error("🚨 B2B-Anfrage konnte nicht gespeichert werden:", storeErr.message);
     }
-    const inquiriesFile = path.join(dataDir, "b2b_inquiries.json");
-    let inquiries = [];
-    if (fs.existsSync(inquiriesFile)) {
-      try {
-        inquiries = JSON.parse(fs.readFileSync(inquiriesFile, "utf8"));
-      } catch (err) {
-        inquiries = [];
-      }
-    }
-    inquiries.push(inquiryData);
-    fs.writeFileSync(inquiriesFile, JSON.stringify(inquiries, null, 2), "utf8");
 
     // Email dispatch
     const transporter = getMailTransporter();
@@ -767,28 +790,21 @@ const TRAUER_BANK = {
 };
 const TRAUER_STRIPE_CHUNK = 490; // Stripe metadata values are limited to 500 characters
 
-function trauerDataFile() {
-  const dataDir = path.join(__dirname, "data");
-  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-  return path.join(dataDir, "trauer_bestellungen.json");
-}
+const TRAUER_FILE = "trauer_bestellungen.json";
 
 function readTrauerOrders() {
-  const file = trauerDataFile();
-  if (!fs.existsSync(file)) return [];
-  try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return []; }
+  return readJsonList(TRAUER_FILE);
 }
 
 function saveTrauerOrder(order) {
   const list = readTrauerOrders();
   list.push(order);
-  fs.writeFileSync(trauerDataFile(), JSON.stringify(list, null, 2), "utf8");
+  writeJsonList(TRAUER_FILE, list);
 }
 
 // Replaces the order with the same id (used when a pending PayPal order gets paid)
 function updateTrauerOrder(order) {
-  const list = readTrauerOrders().map((o) => (o.id === order.id ? order : o));
-  fs.writeFileSync(trauerDataFile(), JSON.stringify(list, null, 2), "utf8");
+  writeJsonList(TRAUER_FILE, readTrauerOrders().map((o) => (o.id === order.id ? order : o)));
 }
 
 const TRAUER_PROVIDER_NAMES = { stripe: "Stripe", paypal: "PayPal" };
@@ -889,11 +905,25 @@ async function sendTrauerMails(order) {
   }
 }
 
+// Simple abuse guard: at most "max" requests per hour and IP
+const trauerHits = new Map();
+function tooManyRequests(hits, req, max) {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const now = Date.now();
+  const recent = (hits.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
+  if (recent.length >= max) return true;
+  hits.set(ip, [...recent, now]);
+  return false;
+}
+
 // Order with payment method "stripe" (returns a Checkout URL) or "ueberweisung" (returns bank details)
 app.post("/api/trauer-bestellung", async (req, res) => {
   try {
     const body = req.body || {};
     if (body.website) return res.json({ success: true }); // honeypot
+    if (tooManyRequests(trauerHits, req, 10)) {
+      return res.status(429).json({ success: false, error: "Zu viele Anfragen. Bitte versuchen Sie es später erneut oder schreiben Sie an info@mymusicmoment24.de." });
+    }
     const { order, error } = parseTrauerOrder(body);
     if (error) return res.status(400).json({ success: false, error });
     order.id = `TR-${Date.now().toString(36).toUpperCase()}`;
@@ -988,6 +1018,35 @@ app.post("/api/trauer-bestellung", async (req, res) => {
   }
 });
 
+// Saves a paid Trauer session once and sends the mails. Used by the return page and by the Stripe webhook.
+// Check and save run without an await in between, so two calls at the same time cannot both save.
+async function recordTrauerStripeSession(session) {
+  const m = session.metadata || {};
+  if (readTrauerOrders().some((o) => o.transactionId === session.id)) {
+    return { order: { id: m.orderId }, already: true };
+  }
+  const pkg = TRAUER_PACKAGES[m.packageKey] || { label: m.packageKey, price: session.amount_total / 100 };
+  const message = Object.keys(m).filter((k) => k.startsWith("message_"))
+    .sort((a, b) => Number(a.split("_")[1]) - Number(b.split("_")[1])).map((k) => m[k]).join("");
+  const order = {
+    id: m.orderId,
+    createdAt: new Date().toISOString(),
+    name: m.name, phone: m.phone, callTime: m.callTime, funeralDate: m.funeralDate, message,
+    email: session.customer_details?.email || session.customer_email || "",
+    packageKey: m.packageKey, packageLabel: pkg.label,
+    amount: (session.amount_total / 100).toFixed(2),
+    paymentMethod: "stripe", paymentStatus: "bezahlt", transactionId: session.id,
+  };
+  try {
+    saveTrauerOrder(order);
+  } catch (storeErr) {
+    console.error(`🚨 Trauer-Bestellung ${order.id} konnte nicht gespeichert werden:`, storeErr.message);
+  }
+  console.log(`\n🕯️ [TRAUERBEGLEITUNG BEZAHLT] ${order.id} | ${order.packageLabel}`);
+  await sendTrauerMails(order);
+  return { order, already: false };
+}
+
 // Stripe return: confirm payment once, then save and send mails
 const trauerConfirming = new Set();
 app.post("/api/trauer-stripe-bestaetigen", async (req, res) => {
@@ -1001,28 +1060,11 @@ app.post("/api/trauer-stripe-bestaetigen", async (req, res) => {
 
     const stripe = new Stripe(stripeKey);
     const session = await stripe.checkout.sessions.retrieve(sessionId);
-    const m = session.metadata || {};
-    if (m.kind !== "trauer" || session.payment_status !== "paid") {
+    if (session.metadata?.kind !== "trauer" || session.payment_status !== "paid") {
       return res.json({ success: false, status: session.payment_status });
     }
-    if (readTrauerOrders().some((o) => o.transactionId === session.id)) {
-      return res.json({ success: true, orderId: m.orderId, already: true });
-    }
-    const pkg = TRAUER_PACKAGES[m.packageKey] || { label: m.packageKey, price: session.amount_total / 100 };
-    const message = Object.keys(m).filter((k) => k.startsWith("message_"))
-      .sort((a, b) => Number(a.split("_")[1]) - Number(b.split("_")[1])).map((k) => m[k]).join("");
-    const order = {
-      id: m.orderId,
-      createdAt: new Date().toISOString(),
-      name: m.name, phone: m.phone, callTime: m.callTime, funeralDate: m.funeralDate, message,
-      email: session.customer_details?.email || session.customer_email || "",
-      packageKey: m.packageKey, packageLabel: pkg.label,
-      amount: (session.amount_total / 100).toFixed(2),
-      paymentMethod: "stripe", paymentStatus: "bezahlt", transactionId: session.id,
-    };
-    saveTrauerOrder(order);
-    console.log(`\n🕯️ [TRAUERBEGLEITUNG BEZAHLT] ${order.id} | ${order.packageLabel}`);
-    await sendTrauerMails(order);
+    const { order, already } = await recordTrauerStripeSession(session);
+    if (already) return res.json({ success: true, orderId: order.id, already: true });
     res.json({ success: true, orderId: order.id });
   } catch (error) {
     console.error("Fehler bei Trauer-Stripe-Bestätigung:", error);
@@ -1079,18 +1121,10 @@ const WITHDRAWAL_PRODUCTS = {
 };
 const withdrawalHits = new Map(); // ip -> timestamps, simple abuse guard
 
-function withdrawalDataFile() {
-  const dataDir = path.join(__dirname, "data");
-  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-  return path.join(dataDir, "widerrufe.json");
-}
-
 function saveWithdrawal(entry) {
-  const file = withdrawalDataFile();
-  let list = [];
-  if (fs.existsSync(file)) { try { list = JSON.parse(fs.readFileSync(file, "utf8")); } catch { list = []; } }
+  const list = readJsonList("widerrufe.json");
   list.push(entry);
-  fs.writeFileSync(file, JSON.stringify(list, null, 2), "utf8");
+  writeJsonList("widerrufe.json", list);
 }
 
 app.post("/api/widerruf", async (req, res) => {
@@ -1281,7 +1315,12 @@ app.post("/api/paypal/capture-order", async (req, res) => {
       amount: amount.toFixed(2),
       payer: capture.payer,
     };
-    await processOrderAndSendEmails(orderData);
+    // The money is taken at this point. A problem while recording must not look like a failed payment.
+    try {
+      await processOrderAndSendEmails(orderData);
+    } catch (recordErr) {
+      console.error(`🚨 PayPal-Zahlung ${orderData.transactionId} eingegangen, Verbuchung fehlgeschlagen:`, recordErr);
+    }
     res.json({ success: true, transactionId: orderData.transactionId, amount: orderData.amount });
   } catch (error) {
     console.error("PayPal capture-order:", error.message);
@@ -1371,6 +1410,77 @@ app.post("/api/create-stripe-checkout", async (req, res) => {
   }
 });
 
+// Builds the song order from a paid Checkout session. Used by the return page and by the Stripe webhook.
+function songOrderFromStripeSession(session) {
+  const metadata = session.metadata || {};
+  const isStreamingOrder = metadata.isStreaming === "true" || metadata.occasion === "streaming-release";
+
+  const orderData = {
+    transactionId: session.id,
+    paymentProvider: "stripe",
+    locale: metadata.locale || "de",
+    amount: (session.amount_total / 100).toFixed(2),
+    customerName: metadata.customerName || session.customer_details?.name || "",
+    customerEmail: session.customer_details?.email || session.customer_email || "",
+    customerPhone: metadata.customerPhone || "",
+    songDetailsText: metadata.songDetailsText || metadata.notes || "",
+    category: isStreamingOrder ? "streaming" : metadata.kind === "gutschein" ? "gutschein" : "song",
+    orderDetails: {
+      occasion: metadata.occasion,
+      names: metadata.names || "",
+      story: metadata.story || "",
+      mood: metadata.mood || "",
+      genre: metadata.genre,
+      voice: metadata.voice,
+      express: metadata.express === "true",
+      pdfLyrics: metadata.pdfLyrics === "true",
+      songTitle: metadata.songTitle || "",
+      language: metadata.language || "Deutsch",
+      explicitLyrics: metadata.explicitLyrics === "true",
+      originalOrderNumber: metadata.originalOrderNumber || "",
+      notes: metadata.notes || "",
+    },
+    orderName: metadata.orderName || (isStreamingOrder ? `Spotify & Streaming-Release: „${metadata.songTitle || 'Song'}“` : "Personalisierter Song"),
+  };
+  return orderData;
+}
+
+// Stripe calls this itself after every successful payment, also when the customer closes the
+// browser before the return page loads. Needs STRIPE_WEBHOOK_SECRET (signing secret of the endpoint).
+async function handleStripeWebhook(req, res) {
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!stripeKey || !secret) return res.status(503).json({ error: "Webhook nicht eingerichtet." });
+
+  let event;
+  try {
+    event = new Stripe(stripeKey).webhooks.constructEvent(req.body, req.headers["stripe-signature"], secret);
+  } catch (err) {
+    console.error("⚠️ Stripe-Webhook: Signatur ungültig:", err.message);
+    return res.status(400).json({ error: "Ungültige Signatur." });
+  }
+
+  try {
+    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+      const session = event.data.object;
+      if (session.payment_status === "paid") {
+        if (session.metadata?.kind === "trauer") {
+          const { order, already } = await recordTrauerStripeSession(session);
+          console.log(`🔔 Stripe-Webhook: Trauer-Bestellung ${order.id} ${already ? "war schon gespeichert" : "gespeichert"}.`);
+        } else {
+          const result = await processOrderAndSendEmails(songOrderFromStripeSession(session));
+          console.log(`🔔 Stripe-Webhook: Bestellung ${session.id} ${result?.duplicate ? "war schon gespeichert" : "verarbeitet"}.`);
+        }
+      }
+    }
+    res.json({ received: true });
+  } catch (err) {
+    // A 500 makes Stripe send the event again later
+    console.error("🚨 Stripe-Webhook: Verarbeitung fehlgeschlagen:", err);
+    res.status(500).json({ error: "Verarbeitung fehlgeschlagen." });
+  }
+}
+
 // 3. Stripe: Verify Completed Session on Return
 app.post("/api/verify-stripe-session", async (req, res) => {
   try {
@@ -1384,37 +1494,7 @@ app.post("/api/verify-stripe-session", async (req, res) => {
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
     if (session.payment_status === "paid") {
-      const metadata = session.metadata || {};
-      const isStreamingOrder = metadata.isStreaming === "true" || metadata.occasion === "streaming-release";
-
-      const orderData = {
-        transactionId: session.id,
-        paymentProvider: "stripe",
-        locale: metadata.locale || "de",
-        amount: (session.amount_total / 100).toFixed(2),
-        customerName: metadata.customerName || session.customer_details?.name || "",
-        customerEmail: session.customer_details?.email || session.customer_email || "",
-        customerPhone: metadata.customerPhone || "",
-        songDetailsText: metadata.songDetailsText || metadata.notes || "",
-        category: isStreamingOrder ? "streaming" : metadata.kind === "gutschein" ? "gutschein" : "song",
-        orderDetails: {
-          occasion: metadata.occasion,
-          names: metadata.names || "",
-          story: metadata.story || "",
-          mood: metadata.mood || "",
-          genre: metadata.genre,
-          voice: metadata.voice,
-          express: metadata.express === "true",
-          pdfLyrics: metadata.pdfLyrics === "true",
-          songTitle: metadata.songTitle || "",
-          language: metadata.language || "Deutsch",
-          explicitLyrics: metadata.explicitLyrics === "true",
-          originalOrderNumber: metadata.originalOrderNumber || "",
-          notes: metadata.notes || "",
-        },
-        orderName: metadata.orderName || (isStreamingOrder ? `Spotify & Streaming-Release: „${metadata.songTitle || 'Song'}“` : "Personalisierter Song"),
-      };
-
+      const orderData = songOrderFromStripeSession(session);
       await processOrderAndSendEmails(orderData);
       return res.json({ success: true, order: orderData });
     } else {
