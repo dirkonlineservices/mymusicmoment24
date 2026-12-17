@@ -6,6 +6,7 @@ import {
 import { trackConfiguratorStep, trackViewItem } from "../lib/gtmPreview";
 import { useLanguage } from "../context/LanguageContext";
 import { activePromo, calculatePrice } from "../lib/pricing";
+import { useAppliedPromoRate } from "./PromoTeaser";
 import PaymentBadges, { PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, KlarnaBadge } from "./PaymentBadges";
 
 const CONFIGURATOR_PAYMENT_BADGES = [PayPalBadge, VisaBadge, MastercardBadge, ApplePayBadge, GooglePayBadge, KlarnaBadge];
@@ -123,6 +124,9 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
   const expressPrice = config.express ? 9.99 : 0;
   const pdfPrice = config.pdfLyrics ? 9.99 : 0;
   const totalPrice = Number((basePrice + expressPrice + pdfPrice).toFixed(2));
+  // Übernommener Aktionscode: gleicher Rabatt wie an der Kasse (dort wird er erneut vom Server geprüft)
+  const appliedPromoRate = useAppliedPromoRate();
+  const discountedTotal = appliedPromoRate > 0 ? Number((totalPrice * (1 - appliedPromoRate)).toFixed(2)) : totalPrice;
 
   useEffect(() => {
     trackViewItem({ price: basePrice, name: `Personalisierter Song (${config.occasion})` });
@@ -515,8 +519,8 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
                 <span className="font-bold text-amber-600 text-sm sm:text-base shrink-0 ml-2">{en ? "+€9.99" : "+9,99 €"}</span>
               </label>
 
-              <div className="flex items-center justify-between p-3.5 sm:p-4 bg-stone-50 hover:bg-stone-100/80 rounded-xl border border-stone-200 transition">
-                <label htmlFor="config-pdf-lyrics" className="flex items-center gap-3 cursor-pointer flex-1 min-w-0 mr-2">
+              <div className="flex flex-wrap items-center justify-between gap-y-2.5 p-3.5 sm:p-4 bg-stone-50 hover:bg-stone-100/80 rounded-xl border border-stone-200 transition">
+                <label htmlFor="config-pdf-lyrics" className="flex items-center gap-3 cursor-pointer basis-full sm:basis-0 sm:flex-1 min-w-0 sm:mr-2">
                   <input
                     id="config-pdf-lyrics"
                     name="pdfLyrics"
@@ -532,7 +536,7 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
                   </div>
                 </label>
 
-                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 w-full sm:w-auto pl-8 sm:pl-0">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -567,7 +571,17 @@ export default function Configurator({ initialOccasion = "hochzeit", onOpenCheck
             <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50/60 border-2 border-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
               <div>
                 <span className="text-xs sm:text-sm text-stone-600 block">{t("configurator.summary.totalPrice")}</span>
-                <span className="text-2xl sm:text-3xl font-extrabold text-stone-950">{money(totalPrice)}</span>
+                {appliedPromoRate > 0 ? (
+                  <>
+                    <span className="text-2xl sm:text-3xl font-extrabold text-stone-950">{money(discountedTotal)}</span>{" "}
+                    <s className="text-sm sm:text-base text-stone-600">{money(totalPrice)}</s>
+                    <span className="block text-xs font-bold text-green-800 mt-0.5">
+                      {t("configurator.summary.promoApplied").replace("{code}", promo?.code || "").replace("{n}", Math.round(appliedPromoRate * 100))}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-2xl sm:text-3xl font-extrabold text-stone-950">{money(totalPrice)}</span>
+                )}
               </div>
               <button
                 onClick={handleFinish}

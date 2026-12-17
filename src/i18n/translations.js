@@ -108,7 +108,7 @@ export const translations = {
       promoCta: "Code übernehmen",
       promoClose: "Schließen",
       promoPriceNote: "Mit Code {code}: {price} € statt {old} € (bis {until})",
-      xmasPromo: "Mit Code {code} {n} % sparen.",
+      xmasPromo: "Code {code}: {n} % sparen, nur bis {until}",
       finalTitle: "Mach aus eurer Geschichte einen Song",
       finalText: "In 2 Minuten bestellt, meist morgen schon da. Für einen Moment, der bleibt.",
       finalCta: "Song gestalten für 19,99 €",
@@ -265,6 +265,7 @@ export const translations = {
           closeBtn: "Schließen",
         },
         totalPrice: "Gesamtpreis (gemäß § 19 UStG ohne Umsatzsteuer)",
+        promoApplied: "Code {code} übernommen: {n} % günstiger",
       },
       trustBar: {
         fixedPrice: "Nur 19,99 € Festpreis",
@@ -754,7 +755,7 @@ export const translations = {
       promoCta: "Apply code",
       promoClose: "Close",
       promoPriceNote: "With code {code}: €{price} instead of €{old} (until {until})",
-      xmasPromo: "Save {n}% with code {code}.",
+      xmasPromo: "Code {code}: save {n}%, only until {until}.",
       finalTitle: "Turn your story into a song",
       finalText: "Ordered in 2 minutes, usually ready by tomorrow. For a moment that lasts.",
       finalCta: "Create your song for €19.99",
@@ -911,6 +912,7 @@ export const translations = {
           closeBtn: "Close",
         },
         totalPrice: "Total price (no VAT charged under § 19 UStG)",
+        promoApplied: "Code {code} applied: {n}% off",
       },
       trustBar: {
         fixedPrice: "Only €19.99 fixed price",
