@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Gift, X } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
-import { activePromo, PRICES, calculatePrice } from "../lib/pricing";
+import { activePromo, promoRate, PRICES, calculatePrice } from "../lib/pricing";
 
 const SEEN_KEY = "mmm24_promo_seen";
 const CONSENT_KEY = "mmm24_cookie_consent";
@@ -16,6 +16,23 @@ function writeStorage(storage, key, value) {
 /** Merkt sich den Code für die Kasse (wird dort automatisch eingetragen) */
 export function rememberPromoCode(code) {
   writeStorage("sessionStorage", "mmm24_promo_code", code);
+  try { window.dispatchEvent(new Event("mmm24-promo")); } catch {}
+}
+
+/**
+ * Rabattsatz des übernommenen Aktionscodes (0, wenn keiner übernommen wurde
+ * oder die Aktion abgelaufen ist). Damit zeigen Konfigurator und Bestellleiste
+ * denselben Preis wie später die Kasse.
+ */
+export function useAppliedPromoRate() {
+  const [rate, setRate] = useState(0);
+  useEffect(() => {
+    const read = () => setRate(promoRate(readStorage("sessionStorage", "mmm24_promo_code")));
+    read();
+    window.addEventListener("mmm24-promo", read);
+    return () => window.removeEventListener("mmm24-promo", read);
+  }, []);
+  return rate;
 }
 
 /**
@@ -34,6 +51,8 @@ export default function PromoTeaser() {
     const show = () => {
       // Nicht gleichzeitig mit dem Cookie-Banner zeigen
       if (!readStorage("localStorage", CONSENT_KEY)) return;
+      // Code schon übernommen (z. B. über die Preiskarte): Karte nicht mehr zeigen
+      if (readStorage("sessionStorage", "mmm24_promo_code")) { cleanup(); return; }
       setVisible(true);
       cleanup();
     };

@@ -11,7 +11,7 @@ import { FooterPayments } from "../components/SiteFooter";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import WebMcpOrderForm from "../components/WebMcpOrderForm";
 import { useLanguage } from "../context/LanguageContext";
-import PromoTeaser, { rememberPromoCode } from "../components/PromoTeaser";
+import PromoTeaser, { rememberPromoCode, useAppliedPromoRate } from "../components/PromoTeaser";
 import { activePromo, PRICES, calculatePrice } from "../lib/pricing";
 
 const HERO_VIDEO_ID = "MCL9AYpNQa0";
@@ -145,6 +145,10 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
   const priceExtras = t("home.priceExtras", []);
   const googleReviews = t("testimonials.googleItems", []);
   const promo = activePromo();
+  const appliedPromoRate = useAppliedPromoRate();
+  const promoUntilShort = promo
+    ? new Date(promo.validUntil).toLocaleDateString(language === "en" ? "en-US" : "de-DE", language === "en" ? { day: "numeric", month: "short" } : { day: "numeric", month: "numeric" })
+    : "";
   const fmtPrice = (n) => (language === "en" ? n.toFixed(2) : n.toFixed(2).replace(".", ","));
   const promoNote = promo
     ? t("home.promoPriceNote")
@@ -205,7 +209,7 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
             <span className="inline-flex items-center gap-1.5 font-black uppercase tracking-wider text-[11px] bg-white/15 px-2 py-0.5 rounded">
               <Gift className="w-3.5 h-3.5" /> {t("home.xmasBadge")}
             </span>
-            <span className="font-medium">{t("home.xmasText")}{promo ? ` ${t("home.xmasPromo").replace("{code}", promo.code).replace("{n}", Math.round(promo.rate * 100))}` : ""}</span>
+            <span className="font-medium">{t("home.xmasText")}{promo ? ` ${t("home.xmasPromo").replace("{code}", promo.code).replace("{n}", Math.round(promo.rate * 100)).replace("{until}", promoUntilShort)}` : ""}</span>
             <span className="font-black text-amber-200">
               {xmasDaysLeft === 0 ? t("home.xmasLastDay") : t("home.xmasDaysLeft").replace("{n}", xmasDaysLeft)}
             </span>
@@ -1059,7 +1063,14 @@ export default function LandingPage({ onOpenCheckout, onNavigateBlog, onNavigate
       <div className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 px-4 py-3 flex items-center justify-between gap-3 shadow-2xl">
         <div>
           <span className="text-[10px] text-stone-500 block uppercase font-bold tracking-wider">{t("footer.stickyTitle")}</span>
-          <span className="text-lg font-black text-amber-600">{language === "en" ? "€19.99" : "19,99 €"}</span>
+          {appliedPromoRate > 0 ? (
+            <span className="text-lg font-black text-amber-700">
+              {language === "en" ? "€" : ""}{fmtPrice(calculatePrice({ kind: "song", discountRate: appliedPromoRate }))}{language === "en" ? "" : " €"}{" "}
+              <s className="text-xs font-bold text-stone-600">{language === "en" ? "€19.99" : "19,99 €"}</s>
+            </span>
+          ) : (
+            <span className="text-lg font-black text-amber-600">{language === "en" ? "€19.99" : "19,99 €"}</span>
+          )}
         </div>
         <a
           href="#konfigurator"
