@@ -40,6 +40,27 @@ app.post("/api/stripe-webhook", express.raw({ type: "application/json", limit: "
 
 app.use(express.json());
 
+// Short alert to Telegram, independent of the mailbox. Needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.
+// Never throws and waits at most 5 seconds, so it cannot hold up an order.
+async function notifyTelegram(text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return false;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text: String(text).slice(0, 3500), disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) console.error(`⚠️ Telegram-Alarm abgelehnt (Status ${res.status}).`);
+    return res.ok;
+  } catch (err) {
+    console.error("⚠️ Telegram-Alarm fehlgeschlagen:", err.name);
+    return false;
+  }
+}
+
 // ---- Storage for orders and inquiries -------------------------------------------------------
 // DATA_DIR (environment) points to a folder outside the deploy directory, so a new deploy cannot
 // wipe the files. Without it the folder "data" next to server.js is used, as before.
@@ -341,6 +362,14 @@ async function processOrderAndSendEmails(orderData) {
     console.error(`🚨 Bestellung ${orderData.transactionId || "?"} konnte nicht gespeichert werden:`, storeErr.message);
     orderData.storageFailed = true;
   }
+
+  await notifyTelegram([
+    `MyMusicMoment24: ${orderData.paymentProvider === "bank_transfer" ? "Bestellung per Überweisung (Zahlung offen)" : "neue bezahlte Bestellung"}`,
+    `${isStreaming ? "Streaming-Release" : orderData.category === "gutschein" ? "Gutschein" : "Song"} | ${orderData.amount} € | ${orderData.paymentProvider || "?"}`,
+    `Kunde: ${orderData.customerName || "ohne Namen"}`,
+    `Vorgang: ${orderData.transactionId || "ohne Nummer"}`,
+    orderData.storageFailed ? "ACHTUNG: nicht gespeichert, bitte Mail sichern." : "",
+  ].filter(Boolean).join("\n"));
 
   // Attempt E-Mail Dispatch if SMTP is configured
   const transporter = getMailTransporter();
@@ -675,6 +704,7 @@ app.post("/api/b2b-inquiry", async (req, res) => {
     };
 
     console.log(`\n💼 [NEUE B2B-KOOPERATIONSANFRAGE EINGEGANGEN]`);
+    await notifyTelegram(`MyMusicMoment24: neue B2B-Anfrage\n${companyName} | ${contactName}\n${inquiryType || "B2B Kooperation"}`);
     console.log(`Firma: ${companyName} | Ansprechpartner: ${contactName} | Typ: ${inquiryType}`);
     console.log(`Kontakt: ${email}, Tel: ${phone || 'Keine'}`);
 
@@ -834,6 +864,12 @@ function parseTrauerOrder(body) {
 }
 
 async function sendTrauerMails(order) {
+  await notifyTelegram([
+    `MyMusicMoment24: Trauer-Bestellung ${order.paymentStatus === "bezahlt" ? "bezahlt" : "per Überweisung (Zahlung offen)"}`,
+    `${order.packageLabel} | ${order.amount} € | ${order.paymentMethod}`,
+    `Name: ${order.name} | Trauerfeier: ${order.funeralDate || "ohne Angabe"}`,
+    `Rückruf: ${order.callTime || "ohne Angabe"} | Bestellung ${order.id}`,
+  ].join("\n"));
   const transporter = getMailTransporter();
   if (!transporter) return;
   const smtpUser = process.env.SMTP_USER || "info@mymusicmoment24.de";
@@ -1161,6 +1197,7 @@ app.post("/api/widerruf", async (req, res) => {
     entry.id = `WR-${now.toString(36).toUpperCase()}`;
     entry.receivedAt = new Date(now).toISOString();
     saveWithdrawal(entry);
+    await notifyTelegram(`MyMusicMoment24: Widerruf eingegangen\nBitte die Mail prüfen und den Eingang bestätigen.`);
 
     const receivedText = new Date(now).toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "long", timeStyle: "short" }) + " Uhr";
     const productLabel = WITHDRAWAL_PRODUCTS[entry.product];
